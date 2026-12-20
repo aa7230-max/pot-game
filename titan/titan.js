@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.93';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.93';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.93';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.93';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.93';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.93';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.93';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.93';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.93';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.93';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.93';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.94';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.94';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.94';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.94';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.94';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.94';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.94';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.94';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.94';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.94';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.94';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -30,8 +30,8 @@ renderer.shadowMap.enabled = !isPad;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf2b879); // 석양 성벽 마을 스킨(원본 이미지 복제 없이 분위기만 재해석)
-scene.fog = new THREE.Fog(0xd98d63, 190, 700);
-const camera = new THREE.PerspectiveCamera(58, 1, .1, 1100);
+scene.fog = new THREE.Fog(0xd98d63, 340, 1350); // 영상처럼 광활하게: 먼 벽·능선이 보이게 안개를 뒤로
+const camera = new THREE.PerspectiveCamera(58, 1, .1, 2000); // 원거리 능선까지
 
 /* 마법대결 vfx.js를 그대로 공유 — 거인방어도 같은 스킬 연출(맵/적만 다름) */
 const vfx = createVfx(THREE, scene, { quality: isPad ? 0 : 1, onShake: (v) => { S.shake = Math.min(0.28, Math.max(S.shake, v * .18)); } }); // v67 흔들림 축소
@@ -72,7 +72,8 @@ const buildings = [];
 const pickMeshes = [];
 const townMeshes = {};
 function buildTown() {
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD + 70, 48), mat(0x6f9a52, 1));
+  // 벽 밖 평야·능선까지 땅 연장
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD + 560, 48), mat(0x6f9a52, 1));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(34, 40), mat(0xb7a276, 1));
@@ -225,45 +226,75 @@ function buildTown() {
   tb.name = 'pick-tower'; pickMeshes.push(tb); scene.add(tower); townMeshes.towerRoof=tr; townMeshes.bell=bell;
   buildings.push({ x: 0, z: 0, w: 15, d: 15, h: 46, roofBase: 45.5, top: 62.62, rot: 0, tower: true, hp: Infinity, damageStage: 0, destroyed: false });
 
-  // 외벽과 문
-  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(26, 30, 6), mat(0x8d8478), 72);
+  // 돌벽 질감도 캔버스 한 장으로(파일 0): 큰 벽이 평면 도형으로 보이지 않게 석재 블록·줄눈·얼룩
+  const scv = document.createElement('canvas'); scv.width = scv.height = 256;
+  const sg = scv.getContext('2d'); sg.fillStyle = '#e9e3d5'; sg.fillRect(0, 0, 256, 256);
+  let _ss = 987654321; const srnd = () => { _ss = (_ss * 1103515245 + 12345) & 0x7fffffff; return _ss / 0x7fffffff; };
+  for (let y = 0; y < 256; y += 32) { const off = (y / 32 % 2) * 32;
+    for (let x = -64; x < 256; x += 64) { const v = 218 + srnd() * 30 | 0;
+      sg.fillStyle = `rgb(${v},${v - 8},${v - 26})`; sg.fillRect(x + off + 2, y + 2, 60, 28);
+      sg.fillStyle = 'rgba(255,250,238,.35)'; sg.fillRect(x + off + 2, y + 2, 60, 3); } }
+  sg.strokeStyle = 'rgba(96,84,66,.6)'; sg.lineWidth = 2;
+  for (let y = 0; y <= 256; y += 32) { sg.beginPath(); sg.moveTo(0, y); sg.lineTo(256, y); sg.stroke(); }
+  for (let i = 0; i < 700; i++) { sg.fillStyle = `rgba(${110 + srnd() * 70 | 0},${94 + srnd() * 50 | 0},66,${.05 + srnd() * .12})`;
+    sg.beginPath(); sg.ellipse(srnd() * 256, srnd() * 256, 1 + srnd() * 7, 1 + srnd() * 4, srnd() * 3, 0, 7); sg.fill(); }
+  for (let i = 0; i < 26; i++) { sg.fillStyle = `rgba(92,78,58,${.05 + srnd() * .09})`;
+    sg.fillRect(srnd() * 256, srnd() * 120, 2 + srnd() * 4, 40 + srnd() * 120); }   // 빗물 얼룩
+  const stoneTex = new THREE.CanvasTexture(scv); stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
+  stoneTex.repeat.set(2, 9); stoneTex.anisotropy = 8; stoneTex.encoding = THREE.sRGBEncoding;
+  const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: .96 });
+  // 외벽과 문 — '높고 광활하게': 벽 30→120m(건물 최대 ~64m의 거의 2배, 거인도 작아 보이게)
+  // 평면 도형 느낌을 막으려고 흉벽·가로 띠·세로 버트레스를 인스턴스 3번으로만 얹어요(새 텍스처/모델 0).
+  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(26, 120, 7), stoneMat, 72);
+  const wallBand = new THREE.InstancedMesh(new THREE.BoxGeometry(27, 3.2, 7.6), mat(0x776e60), 72);   // 상단 흉벽
+  const wallLedge = new THREE.InstancedMesh(new THREE.BoxGeometry(26.7, 1.7, 6.9), mat(0x7d7466), 144); // 28m·56m 가로 띠
+  const wallButtress = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 120, 9.4), mat(0x847a6c), 72); // 이음매 세로 기둥
   for (let i = 0; i < 72; i++) {
     const a = i / 72 * Math.PI * 2;
     e.set(0, -a + Math.PI / 2, 0); q.setFromEuler(e);
-    p.set(Math.cos(a) * (WORLD - 8), 15, Math.sin(a) * (WORLD - 8)); s.set(1, 1, 1);
-    if (i % 18 === 0) s.y = .25; // 네 방향 문은 낮게
+    p.set(Math.cos(a) * (WORLD - 8), 60, Math.sin(a) * (WORLD - 8)); s.set(1, 1, 1);
+    if (i % 18 === 0) s.y = .25; // 네 방향 문은 낮게(30m)
     m.compose(p, q, s); wall.setMatrixAt(i, m);
+    s.set(1, 1, 1); p.y = 120.8; m.compose(p, q, s); wallBand.setMatrixAt(i, m);
+    p.y = 40; m.compose(p, q, s); wallLedge.setMatrixAt(i * 2, m);
+    p.y = 80; m.compose(p, q, s); wallLedge.setMatrixAt(i * 2 + 1, m);
+    const ja = a + Math.PI / 72;
+    e.set(0, -ja + Math.PI / 2, 0); q.setFromEuler(e);
+    p.set(Math.cos(ja) * (WORLD - 8), 60, Math.sin(ja) * (WORLD - 8));
+    m.compose(p, q, s); wallButtress.setMatrixAt(i, m);
   }
-  wall.castShadow = wall.receiveShadow = !isPad; scene.add(wall); townMeshes.wall=wall;
+  wall.castShadow = wall.receiveShadow = !isPad;
+  scene.add(wall, wallBand, wallLedge, wallButtress);
+  townMeshes.wall = wall; townMeshes.wallBand = wallBand; townMeshes.wallLedge = wallLedge; townMeshes.wallButtress = wallButtress;
   // 남쪽 성문: 스테이지 클리어 때 열리며 벽 너머로 진격해요
   const gateMat = mat(0x6b4a2b);
-  const gateL = new THREE.Mesh(new THREE.BoxGeometry(13, 24, 2.4), gateMat);
+  const gateL = new THREE.Mesh(new THREE.BoxGeometry(15, 48, 2.4), gateMat); // 높은 벽에 맞춰 성문 24→48m
   const gateR = gateL.clone();
-  gateL.position.set(-6.6, 12, WORLD - 8); gateR.position.set(6.6, 12, WORLD - 8);
+  gateL.position.set(-7.6, 24, WORLD - 8); gateR.position.set(7.6, 24, WORLD - 8);
   gateL.castShadow = gateR.castShadow = !isPad; scene.add(gateL, gateR);
   townMeshes.gateL = gateL; townMeshes.gateR = gateR; townMeshes.gateMat = gateMat;
-  const wallTower = new THREE.InstancedMesh(new THREE.CylinderGeometry(6.5, 7.5, 34, 10), mat(0x8f8678), 12);
-  const wallRoof = new THREE.InstancedMesh(new THREE.ConeGeometry(8.4, 7, 10), mat(0x74402f), 12);
+  const wallTower = new THREE.InstancedMesh(new THREE.CylinderGeometry(8.5, 9.6, 132, 10), stoneMat, 12); // 벽탑 34→132m
+  const wallRoof = new THREE.InstancedMesh(new THREE.ConeGeometry(11, 12, 10), mat(0x74402f), 12);
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * Math.PI * 2; e.set(0, 0, 0); q.setFromEuler(e); s.set(1, 1, 1);
-    p.set(Math.cos(a) * (WORLD - 8), 17, Math.sin(a) * (WORLD - 8)); m.compose(p, q, s); wallTower.setMatrixAt(i, m);
-    p.y = 37.5; m.compose(p, q, s); wallRoof.setMatrixAt(i, m);
+    p.set(Math.cos(a) * (WORLD - 8), 66, Math.sin(a) * (WORLD - 8)); m.compose(p, q, s); wallTower.setMatrixAt(i, m);
+    p.y = 138; m.compose(p, q, s); wallRoof.setMatrixAt(i, m); // 지붕 꼭대기 144m
   }
   scene.add(wallTower, wallRoof); townMeshes.wallTower=wallTower; townMeshes.wallRoof=wallRoof;
   // 석양·구름·먼 산: 텍스처 없이 도형 몇 개로만 분위기를 내요.
-  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(18, 18, 12), flat(0xffd98a));
-  sunBall.position.set(-295, 105, -385); scene.add(sunBall); townMeshes.sunBall=sunBall;
-  const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshBasicMaterial({ color: 0xffe8d2, transparent: true, opacity: .82 }), 34);
+  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(36, 18, 12), flat(0xffd98a));
+  sunBall.position.set(-580, 230, -760); scene.add(sunBall); townMeshes.sunBall=sunBall;
+  const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshBasicMaterial({ color: 0xffe8d2, transparent: true, opacity: .55 }), 34);
   for (let i = 0; i < 34; i++) {
-    const a = srand(0, Math.PI * 2), r = srand(200, 380);
-    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(18, 42), srand(3.5, 7), srand(8, 16));
-    p.set(Math.cos(a) * r, srand(82, 132), Math.sin(a) * r); m.compose(p, q, s); cloud.setMatrixAt(i, m);
+    const a = srand(0, Math.PI * 2), r = srand(360, 720); // 구름을 더 멀고 높게
+    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(22, 46), srand(4, 7), srand(10, 18));
+    p.set(Math.cos(a) * r, srand(175, 270), Math.sin(a) * r); m.compose(p, q, s); cloud.setMatrixAt(i, m);
   }
   scene.add(cloud); townMeshes.cloud=cloud;
   const mountain = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), mat(0x7a6a72), 18);
   for (let i = 0; i < 18; i++) {
-    const a = i / 18 * Math.PI * 2 + srand(-.08, .08), r = srand(335, 430), h = srand(55, 110);
-    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(55, 95), h, srand(55, 95));
+    const a = i / 18 * Math.PI * 2 + srand(-.08, .08), r = srand(560, 780), h = srand(210, 340); // 120m 벽 위로 능선 봉우리가 보이게
+    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(140, 230), h, srand(140, 230));
     p.set(Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r); m.compose(p, q, s); mountain.setMatrixAt(i, m);
   }
   scene.add(mountain); townMeshes.mountain=mountain;
@@ -1699,12 +1730,11 @@ function applyStageTheme(stage) {
   set(townMeshes.ground, th.ground); set(townMeshes.plaza, th.plaza);
   if (townMeshes.roadMat) townMeshes.roadMat.color.setHex(th.road);
   set(townMeshes.wall, th.wall); set(townMeshes.wallTower, th.wall); set(townMeshes.leaf, th.leaf);
+  set(townMeshes.wallBand, blendHex(th.wall, 0x2a241c, .28)); set(townMeshes.wallLedge, blendHex(th.wall, 0x2a241c, .18)); set(townMeshes.wallButtress, blendHex(th.wall, 0x2a241c, .10));
   set(townMeshes.sunBall, stage === 4 ? 0xe8efff : 0xffd98a);
-  const wallScale = 1 + (stage - 1) * .16; // 스테이지마다 벽이 더 높아요
-  if (townMeshes.wall) townMeshes.wall.scale.y = wallScale;
-  if (townMeshes.wallTower) townMeshes.wallTower.scale.y = wallScale;
-  if (townMeshes.wallRoof) townMeshes.wallRoof.scale.y = wallScale;
-  if (townMeshes.gateL) { townMeshes.gateL.position.x = -6.6; townMeshes.gateR.position.x = 6.6; }
+  const wallScale = 1 + (stage - 1) * .05; // 기본 120m라 스테이지 증가폭 .05(4스테이지 약 138m)
+  for (const k of ['wall', 'wallTower', 'wallRoof', 'wallBand', 'wallLedge', 'wallButtress']) if (townMeshes[k]) townMeshes[k].scale.y = wallScale;
+  if (townMeshes.gateL) { townMeshes.gateL.position.x = -7.6; townMeshes.gateR.position.x = 7.6; }
   // 난이도: 스테이지가 오를수록 건물이 줄어 숨을 곳·와이어 걸 곳·지붕 피난처가 적어져요.
   // 최소 건물은 남기고(4스테이지도 약 1/4), 무너진 자리는 잔해로 남아 폐허 느낌을 줘요.
   const keepRatio = [1, .72, .48, .28][stage - 1];
@@ -2508,7 +2538,7 @@ function resetGame(stageArg, opts = {}) {
   wireLine.visible = anchorMark.visible = false; railLine.visible = selectMark.visible = false; railRings.forEach((r) => { r.visible = false; });
   $('startPanel').style.display = 'none'; $('endPanel').hidden = true;
   applyStageTheme(stage); saveProgress({ stage });
-  camera.position.set(0, 64, WORLD + 90); S.shake = 0; S.cameraKick = 0; S.last = performance.now(); // 벽 너머에서 새 마을을 보며 시작(떨림 방지 초기화)
+  camera.position.set(0, 172, WORLD + 110); S.shake = 0; S.cameraKick = 0; S.last = performance.now(); // 벽 너머에서 새 마을을 보며 시작(떨림 방지 초기화)
   startWave(); updateHud(); refreshStageSelect();
 }
 function endGame(won) {
@@ -2561,8 +2591,8 @@ function loop(nowMs) {
   if (S.transition) {
     const k = clamp((nowMs - S.transition.t0) / 3600, 0, 1);
     // 성문이 열리고 카메라가 벽을 넘어 다음 마을을 향해 날아가요
-    if (townMeshes.gateL) { townMeshes.gateL.position.x = -6.6 - k * 15; townMeshes.gateR.position.x = 6.6 + k * 15; }
-    const from = V3(0, 16, 120), over = V3(0, 74, WORLD + 40), to = V3(0, 30, WORLD + 130);
+    if (townMeshes.gateL) { townMeshes.gateL.position.x = -7.6 - k * 16; townMeshes.gateR.position.x = 7.6 + k * 16; }
+    const from = V3(0, 16, 120), over = V3(0, 172, WORLD + 40), to = V3(0, 30, WORLD + 130); // 진격 카메라도 벽 위로
     const p = k < .5 ? from.clone().lerp(over, k * 2) : over.clone().lerp(to, (k - .5) * 2);
     camera.position.lerp(p, .06); camera.lookAt(0, 14, 0);
     playerMesh.root.position.copy(S.pos);
@@ -2591,7 +2621,7 @@ function loop(nowMs) {
     const raw = 1 - clamp((S.introUntil - nowMs) / 2600, 0, 1);
     const k = raw * raw * (3 - 2 * raw);
     S.shake = 0; S.cameraKick = 0;
-    camera.position.set(0, 64 - k * 40, WORLD + 90 - k * (WORLD + 52));
+    camera.position.set(0, 172 - k * 148, WORLD + 110 - k * (WORLD + 72));
     camera.lookAt(0, 16, 0);
   }
   weave.update(dt, { fp: S.fp && S.playing ? 1 : 0, charging: !!titanChg, key: titanChg ? titanChg.key : '',
