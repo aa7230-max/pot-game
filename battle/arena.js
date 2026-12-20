@@ -1,6 +1,6 @@
-import { mergedBoxEdges, inkTone, blendHex } from './harmony.js?v=2026.12.20.99';
-import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.99';
-import { buildScene3D } from './scene3d.js?v=2026.12.20.99'; // 🏛️ 3D 파이프라인 원리 흡수(유적·수정·깃발 체인·깊이 배경)
+import { mergedBoxEdges, inkTone, blendHex } from './harmony.js?v=2026.12.20.100';
+import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.100';
+import { buildScene3D } from './scene3d.js?v=2026.12.20.100'; // 🏛️ 3D 파이프라인 원리 흡수(유적·수정·깃발 체인·깊이 배경)
 /* ⚔️ 1:1 마법 배틀 — 투기장 v2 (소드 월드 village.js · arena.js의 '부서지는 블록 건물'을 흡수한 판)
    ────────────────────────────────────────────────────────────────────────
    · 소드 월드처럼 집·풍차·망루·성벽·결계석을 **블록 하나하나**(InstancedMesh)로 쌓아요.

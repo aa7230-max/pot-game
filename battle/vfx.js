@@ -8,8 +8,8 @@
      품질(quality) 0=폰 경량 / 1=보통 — 입자 수·동적 조명을 줄여요. 동시에 켜지는 점광원은 최대 3개.
    three는 팜월드가 이미 불러 둔 전역 THREE(r128)를 써요. */
 
-import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.20.99';
-import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.99';
+import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.20.100';
+import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.100';
 
 let glowTex = null;
 function getGlow(THREE) {
@@ -1160,7 +1160,7 @@ export function createVfx(THREE, scene, opts = {}) {
     flashLight(pos.clone().add(new THREE.Vector3(0, 1, 0)), 0xff8a3a, 11 * power, 20 * power, 0.4);
     meshFx(G.sphere, { color: 0xffc04a, opacity: 0.3 }, pos, { scale: 0.3 * power, grow: 1.1 * power, dur: 0.2 });
     meshFx(G.sphere, { color: 0xff5a1a, opacity: 0.4, blending: THREE.NormalBlending }, pos, { scale: 0.5 * power, grow: 1.4 * power, dur: 0.3 });
-    meshFx(G.circle, { color: 0x2a1a10, opacity: 0.35, blending: THREE.NormalBlending }, pos.clone().setY(_cy), { flat: true, scale: 1.2 * power, grow: 0.6, dur: 1.6 });
+    meshFx(G.circle, { color: 0x2a1a10, opacity: 0.35, blending: THREE.NormalBlending }, pos.clone().setY(0.06), { flat: true, scale: 1.2 * power, grow: 0.6, dur: 1.6 });
     ring(pos, 0xffa040, 3 + 2.5 * power, 0.5);
     // 흰 충격 고리 + 뜨거운 김 — 맞는 순간이 또렷하게 보여요
     meshFx(G.thinRing, { color: 0xfff4d8, opacity: 0.85 }, pos.clone().setY(0.12), { flat: true, scale: 0.5, grow: 3.4 * power, dur: 0.34 });
