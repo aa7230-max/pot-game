@@ -1,17 +1,18 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.102';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.102';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.102';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.102';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.102';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.102';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.102';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.102';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.102';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.102';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.102';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.103';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.103';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.103';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.103';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.103';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.103';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.103';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.103';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.103';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.103';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.103';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.20.103'; // 🐉 마지막 스테이지 아스트라곤 4마리
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -739,9 +740,27 @@ function buildTitan(scale = 1, kind = 0) {
   return { root, head, nape, napeRing, limbs, scale, height: H, hpBar, hpFill, jaw, torso, variant, sun, sunRays };
 }
 
+/* 🐉 아스트라곤 거인: battle/astragon.js 몸을 거인 인터페이스(root/head/nape/limbs/hpBar…)로 감싸요 */
+function buildAstragonTitan(scale = 1, kind = 0) {
+  const A = createAstragon(THREE, kind);
+  const root = A.root;
+  const H = 15.5 * scale;
+  A.body.scale.setScalar(H / 3.4);
+  const hpBar = new THREE.Group(); hpBar.position.y = H + 3.2 * scale; hpBar.visible = false; root.add(hpBar);
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(6.2 * scale, .78 * scale),
+    new THREE.MeshBasicMaterial({ color: 0x140a08, transparent: true, opacity: .78, depthTest: false }));
+  hpBg.renderOrder = 40; hpBar.add(hpBg);
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(5.8 * scale, .48 * scale),
+    new THREE.MeshBasicMaterial({ color: 0x59d977, transparent: true, opacity: .96, depthTest: false }));
+  hpFill.position.z = .03; hpFill.renderOrder = 41; hpBar.add(hpFill);
+  scene.add(root);
+  return { root, head: A.head, nape: A.nape, napeRing: A.napeRing, limbs: A.limbs, scale, height: H,
+    hpBar, hpFill, jaw: A.jaw, torso: A.torso, variant: 'astragon', sun: null, sunRays: null, astragon: A };
+}
+
 /* ---------- 상태 ---------- */
 const S = {
-  playing: false, over: false, wave: 1, stage: 1, kills: 0, spawnedTotal: 0, totalTitans: 12, grabbed: null, eaten: false, village: 1000, villageMax: 1000,
+  playing: false, over: false, wave: 1, stage: 1, kills: 0, spawnedTotal: 0, totalTitans: 13, grabbed: null, eaten: false, village: 1000, villageMax: 1000,
   hp: 100, gas: 100, blade: 100, pos: V3(0, 2, 58), vel: V3(), yaw: Math.PI, pitch: .18,
   wire: null, wireLen: 0, wireTension: 0, wirePhase: 0, lean: 0, squash: 0, squashV: 0, prevVel: V3(), gasHeld: false, handGas: false, slashAt: 0, hurtAt: 0, spawnLeft: 0, spawnAt: 0,
   joy: { x: 0, y: 0 }, keys: {}, camYaw: Math.PI, camPitch: .18, shake: 0, last: performance.now(),
@@ -1384,7 +1403,7 @@ function killTitan(t) {
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xff3333, 24, 12, .8, 1.3);
   shatterTitan(t);
   t.mesh.root.visible = false;
-  mangaWord('쿠와아 !', true); toast('💥 거인 파괴! 증기가 피어오릅니다');
+  mangaWord('쿠와아 !', true); toast(t.dragon ? '💥 아스트라곤 격추!' : '💥 거인 파괴! 증기가 피어오릅니다');
   parent.postMessage({ type: 'hs-reward', gems: 1 }, '*');
   updateHud();
 }
@@ -1662,6 +1681,7 @@ function hurtTitan(t, dmg, point, crit = false) {
   { const away = t.pos.clone().sub(S.pos).setY(0).normalize();   // 거인은 무게 커서 조금만 밀리고 비틀거려요
     t.phys = { t: 0, dur: .9, dx: away.x, dz: away.z, kp: clamp(dmg / 70, .25, 1.2) };
     t.pos.addScaledVector(away, 1.1 * t.mesh.scale * clamp(dmg / 60, .3, 1.2));
+    if (t.dragon && t.mesh.astragon) t.mesh.astragon.hit(Math.min(1.5, dmg / 42));
     if (titanCalm() !== 'quiet') burst(t.pos.clone().add(V3(0, .4, 0)), 0xd8cbb2, 8, 7, .6, 1.8);
   }
   t.hp -= dmg;
@@ -1671,7 +1691,7 @@ function hurtTitan(t, dmg, point, crit = false) {
     damageText(crit ? '💥 크리티컬 파괴!' : '💥 2타 파괴!', true);
     t.hp = 0; killTitan(t); return;
   }
-  damageText(`거인 ${t.hitCount}/2타`, false);
+  damageText(`${t.dragon ? '아스트라곤' : '거인'} ${t.hitCount}/2타`, false);
   burst(point, crit ? 0xff2222 : 0xffffff, crit ? 30 : 16, crit ? 12 : 8, .75, crit ? 1.4 : 1);
   burst(point.clone().add(V3(0, 2, 0)), 0xffffff, 12, 3.5, 1.1, 2.2); // 증기
   damageText(String(Math.round(dmg)), crit);
@@ -1947,7 +1967,7 @@ const STAGES = [
   { name: '황혼 도시의 큰 벽', town: '황혼 도시', intro: '더 높고 큰 벽, 더 거대한 거인. 이 도시는 이미 많이 부서져 피할 곳이 적다.', clear: '황혼 도시를 지켰다! 마지막 벽 너머, 밤의 최종 벽이 기다린다.',
     sky: 0xe88a6a, fog: 0xc46a5a, ground: 0x7a8a4f, plaza: 0xb08a68, road: 0x8a6d52, wall: 0x8a6d62, leaf: 0x6d8a3f, sun: 0xff9a5a, sunI: 1.05, hemiI: .72,
     body: [0xf0d0b0,0xe0b898,0xd8a888,0xecc8a8,0xd0a078,0xc89878], roof: [0x8a2f22,0x6d2418,0xa33b32,0x7a3f2d,0x5f2a1a], banner: [0xa33b32,0xd95d28,0x6d2a4a,0xe8a33a] },
-  { name: '밤의 최종 벽', town: '별빛 최종 마을', intro: '마지막 벽. 마을은 폐허에 가깝다 — 남은 지붕 몇 개와 하늘 레일로 버텨라.', clear: '최종 벽을 지켰다! 벽 밖 세상이 열렸다.',
+  { name: '밤의 최종 벽', town: '별빛 최종 마을', intro: '마지막 벽. 거인 대신 아스트라곤 4마리가 하늘에서 브레스를 쏜다 — 붉은 목덜미 크리스털이 약점이다!', clear: '최종 벽을 지켰다! 벽 밖 세상이 열렸다.',
     sky: 0x2a3555, fog: 0x3a4466, ground: 0x3f5a4a, plaza: 0x6d6d7a, road: 0x55556a, wall: 0x5a5f72, leaf: 0x2f5a42, sun: 0xbcd2ff, sunI: .55, hemiI: .5,
     body: [0xc8cede,0xb8c0d4,0xaeb6cc,0xd0d4e4,0xb0b8c8,0x9aa4bc], roof: [0x2f3a5a,0x3a2f5a,0x24304a,0x4a3a6d,0x2a4a5a], banner: [0x8a5cff,0x3a9bff,0xffd34d,0x2fbf8a] },
 ];
@@ -2029,13 +2049,14 @@ function finishAdvance() {
 /* ---------- 거인 웨이브 ---------- */
 function spawnTitan() {
   const idx = S.spawnedTotal; if (idx >= S.totalTitans) return;
-  const stage = Math.floor(idx / 3) + 1; S.stage = stage;
+  const stage = idx >= 9 ? 4 : Math.floor(idx / 3) + 1; S.stage = stage; // 마지막은 아스트라곤 4마리 (9~12번)
+  const dragon = stage === 4;
   const side = Math.floor(rand(0, 4));
   const a = side * Math.PI / 2 + rand(-.22, .22);
   // 스테이지마다 확실히 커져요: 1단계 ~0.95배 → 4단계 ~1.85배 (마지막이 가장 큼)
   const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6; // v97 거인 캐릭터 더 크게
-  const mesh = buildTitan(scale, idx % 4);
-  const pos = V3(Math.cos(a) * (WORLD - 14), 0, Math.sin(a) * (WORLD - 14));
+  const mesh = dragon ? buildAstragonTitan(1.55 + (idx - 9) * .14, idx - 9) : buildTitan(scale, idx % 4);
+  const pos = V3(Math.cos(a) * (WORLD - 14), dragon ? 20 + (idx - 9) * 6 : 0, Math.sin(a) * (WORLD - 14));
   mesh.root.position.copy(pos);
   const hp = Math.round(170 + stage * 95 + idx * 16);
   titans.push({
@@ -2044,21 +2065,22 @@ function spawnTitan() {
     hitCount: 0, aggro: false, roarAt: 0, mode: 'walk', climbB: null, stunUntil: 0, bornAt: performance.now(),   // 🎨 안개·땅에서 서서히 솟아 등장
     vel: V3(), yaw: Math.atan2(-pos.x, -pos.z), yawVel: 0, gait: rand(0, 9), seed: rand(0, 100), state: 'stalk', stateAt: 0,
     nextJump: performance.now() + rand(2600, 6200), vy: 0, jumpY: 0, squash: 0, squashV: 0, headYaw: 0, headPitch: 0, prevSpeed: 0,
+    dragon, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
   });
   S.spawnedTotal++;
   burst(pos.clone().add(V3(0, 2, 0)), 0xd8c8ae, 16, 7, 1.1, 1.8);   // 🎨 등장 흙먼지
   const dirName = ['동쪽 벽', '남쪽 성문', '서쪽 벽', '북쪽 벽'][side];
-  toast(`👹 ${dirName}에서 거인 등장! 남은 거인 ${S.totalTitans - S.kills}/12`, 2200); mangaWord('두둥 !', true); S.spawnWarnUntil = performance.now() + 2600;
+  toast(dragon ? `🐉 ${dirName} 하늘에서 아스트라곤 등장! 남은 적 ${S.totalTitans - S.kills}/13` : `👹 ${dirName}에서 거인 등장! 남은 거인 ${S.totalTitans - S.kills}/13`, 2200); mangaWord('두둥 !', true); S.spawnWarnUntil = performance.now() + 2600;
 }
 function startWave() { startStage(); }
 function startStage() {
-  S.stage = Math.min(4, Math.floor(S.spawnedTotal / 3) + 1);
-  S.spawnLeft = Math.min(3, S.totalTitans - S.spawnedTotal);
+  S.stage = S.spawnedTotal >= 9 ? 4 : Math.min(4, Math.floor(S.spawnedTotal / 3) + 1);
+  S.spawnLeft = Math.min(S.stage === 4 ? 4 : 3, S.totalTitans - S.spawnedTotal);
   S.spawnAt = performance.now() + 2600; // 스토리 카드·벽 너머 연출을 볼 시간
   S.introUntil = performance.now() + 2600;
   const th = STAGES[S.stage - 1];
   showStory(`🧱 ${S.stage}스테이지 · ${th.name}`, `${th.intro} (남은 건물 ${S.aliveBuildings || ''}채)`, 3600);
-  toast(`👹 ${th.town} · 거인 ${S.spawnLeft}마리 — 죽이거나 잡아먹히거나!`, 3000);
+  toast(S.stage === 4 ? `🐉 ${th.town} · 아스트라곤 ${S.spawnLeft}마리 — 브레스를 피하고 목덜미를 노려라!` : `👹 ${th.town} · 거인 ${S.spawnLeft}마리 — 죽이거나 잡아먹히거나!`, 3000);
   updateHud();
 }
 function playerBuilding() {
@@ -2095,6 +2117,71 @@ function titanSteer(t, dir, targetSpeed, dt, now, accel = 1.15) {
   } else t.yawVel *= .9;
   return sp;
 }
+/* 🐉 아스트라곤 행동: 마을·플레이어 주위를 선회 비행하며 예고 후 브레스.
+   약점은 붉은 목덜미 크리스털(nape) — 기존 조준·스킬·베기 판정을 그대로 써요. */
+function updateDragon(t, dt, now) {
+  const A = t.mesh.astragon;
+  const playerDist = t.pos.distanceTo(S.pos);
+  const rage = 1 + (1 - clamp(t.hp / t.maxHp, 0, 1)) * .5;
+  /* 선회 중심: 플레이어가 가까우면 플레이어, 아니면 마을 중심 */
+  const center = playerDist < 190 ? S.pos : V3(0, 0, 0);
+  const toC = V3(center.x - t.pos.x, 0, center.z - t.pos.z);
+  const distC = Math.max(1, toC.length()); toC.normalize();
+  const orbitR = 62 + (t.idx - 9) * 13;
+  const tangent = V3(-toC.z * t.orbitDir, 0, toC.x * t.orbitDir);
+  const radial = clamp((distC - orbitR) / 40, -1, 1);
+  const desired = tangent.multiplyScalar(17 * rage).addScaledVector(toC, radial * 15 * rage);
+  t.vel.lerp(desired, 1 - Math.exp(-dt * .85));
+  t.pos.addScaledVector(t.vel, dt);
+  const altT = 17 + (t.idx - 9) * 6.5 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
+  t.pos.y += (altT - t.pos.y) * Math.min(1, dt * .8);
+  const sp = Math.hypot(t.vel.x, t.vel.z); t.moveSpeed = sp;
+  if (sp > 1) {
+    const wantYaw = Math.atan2(t.vel.x, t.vel.z);
+    t.yaw += clamp(angleDelta(wantYaw, t.yaw), -dt * .9, dt * .9);
+  }
+  /* 브레스: 예고(붉은 원) → 발사. 원 밖으로 나가거나 결계면 피해 없음 */
+  let attack = 0;
+  if (S.playing && !S.over && !S.grabbed) {
+    if (!t.tele && now >= t.breathAt && playerDist < 210) {
+      t.tele = { until: now + 950, x: S.pos.x, z: S.pos.z, y: S.pos.y };
+      magicCircle(V3(t.tele.x, Math.max(.4, t.tele.y), t.tele.z), 0xff5a3a, 7.5, true);
+      toast('🐉 아스트라곤 브레스 예고! 붉은 원을 벗어나세요', 1300); vibrate(40);
+    } else if (t.tele) {
+      attack = 1 - Math.max(0, t.tele.until - now) / 950;
+      if (now >= t.tele.until) {
+        const mouth = new THREE.Vector3(); t.mesh.jaw.getWorldPosition(mouth);
+        const to = V3(t.tele.x, t.tele.y + 1, t.tele.z);
+        beamFx(mouth, to, t.mesh.astragon.palette.glow, 1.15);
+        burst(to, t.mesh.astragon.palette.glow, 26, 11, .8, 1.6);
+        const d = Math.hypot(S.pos.x - t.tele.x, S.pos.z - t.tele.z);
+        if (d < 8.5 && Math.abs(S.pos.y - t.tele.y) < 13) {
+          if (now < S.barrierUntil) { toast('🛡️ 결계로 브레스를 막았어요!'); playerBlockPush(30, t.pos); }
+          else if (now - S.hurtAt > 700) {
+            S.hurtAt = now; S.hp = Math.max(0, S.hp - 13);
+            const away = S.pos.clone().sub(t.pos).setY(0).normalize();
+            S.vel.addScaledVector(away, 24); S.vel.y += 7;
+            burst(S.pos.clone().add(V3(0, 1.5, 0)), 0xff5555, 20, 9, .65, 1.3);
+            toast('🐉 브레스에 맞았어요!'); mangaWord('화아악 !', true); vibrate([55, 30, 80]);
+            updateHud(); if (S.hp <= 0) endGame(false);
+          }
+        } else { toast('🐉 브레스를 피했어요!', 900); }
+        damageBuildings(to.clone().setY(0), 9, 1, '아스트라곤 브레스');
+        t.tele = null; t.breathAt = now + rand(6800, 10800) / rage;
+      }
+    }
+  }
+  /* 몸짓·위치 반영 (소환 첫 1.4초는 소환진에서 솟아올라요) */
+  const summonK = Math.min(1, (now - (t.bornAt || 0)) / 1400);
+  t.mesh.root.position.copy(t.pos);
+  t.mesh.root.rotation.set(clamp(sp * .006, 0, .22), t.yaw, clamp(-t.orbitDir * .16, -.2, .2));
+  if (A) A.tick(now / 1000, { fly: true, attack, summon: summonK, dt, look: true });
+  if (t.mesh.hpBar.visible) {
+    if (now > (t.hpBarUntil || 0)) t.mesh.hpBar.visible = false;
+    else t.mesh.hpBar.lookAt(camera.position.clone().sub(t.pos).add(V3(0, t.mesh.height + 3.2 * t.mesh.scale, 0)));
+  }
+}
+
 function updateTitans(dt, now) {
   if (S.grabbed) {
     const gt = S.grabbed.t;
@@ -2118,6 +2205,7 @@ function updateTitans(dt, now) {
       if (k > 2.4) { scene.remove(t.mesh.root); titans.splice(i, 1); }
       continue;
     }
+    if (t.dragon) { updateDragon(t, dt, now); continue; } // 🐉 비행·브레스 전용 행동
     const toCenter = V3(-t.pos.x, 0, -t.pos.z);
     const dist = toCenter.length();
     const playerDist = t.pos.distanceTo(S.pos);
@@ -2664,7 +2752,7 @@ function updateHud() {
   $('villageText').textContent = `${Math.ceil(S.village)} / ${S.villageMax}`;
   $('waveText').textContent = `${S.stage}스테이지/4 · ${STAGES[S.stage - 1].name}`;
   const alive = titans.filter((t) => !t.dead).length;
-  $('titanText').textContent = `남은 거인 ${S.totalTitans - S.kills}/12 · 처치 ${S.kills}`;
+  $('titanText').textContent = `남은 적 ${S.totalTitans - S.kills}/13 · 처치 ${S.kills}`;
   $('hpText').textContent = Math.ceil(S.hp);
   $('bladeFill').style.width = S.blade + '%';
   const cells = Math.floor(S.ki / 25);
@@ -2841,7 +2929,7 @@ function resetGame(stageArg, opts = {}) {
   resetBuildings();
   Object.assign(S, {
     playing: true, over: false, wave: stage, stage, storyStage: stage, transition: null,
-    kills: (stage - 1) * 3, spawnedTotal: (stage - 1) * 3, grabbed: null, eaten: false,
+    kills: stage === 4 ? 9 : (stage - 1) * 3, spawnedTotal: stage === 4 ? 9 : (stage - 1) * 3, grabbed: null, eaten: false,
     village: opts.keepVillage ?? S.villageMax, hp: opts.keepHp ?? 100, gas: 100, blade: 100,
     pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18,
     ki: 75, kiCombo: 0, domainUsed: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0, linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, wireReelUntil: 0,
@@ -2856,7 +2944,7 @@ function endGame(won) {
   if (S.over) return;
   S.over = true; S.playing = false;
   $('endTitle').textContent = won ? '🏆 최종 벽을 지켰어요! 벽 밖 세상이 열렸어요!' : (S.eaten ? '👹 잡아먹혔어요…' : (S.hp <= 0 ? '쓰러졌어요…' : '마을이 무너졌어요…'));
-  $('endText').textContent = won ? `4개 마을·벽을 모두 지켰어요 · 거인 12/12마리 처치` : `${S.stage}스테이지 · ${STAGES[S.stage - 1].name}에서 멈췄어요 · 거인 ${S.kills}/12마리 처치 — 이 스테이지부터 다시 도전할 수 있어요`;
+  $('endText').textContent = won ? `4개 마을·벽을 모두 지켰어요 · 거인 9마리 + 아스트라곤 4마리 처치` : `${S.stage}스테이지 · ${STAGES[S.stage - 1].name}에서 멈췄어요 · 적 ${S.kills}/13마리 처치 — 이 스테이지부터 다시 도전할 수 있어요`;
   $('restartBtn').textContent = won ? '↻ 처음부터 다시 진격' : `↻ ${S.stage}스테이지 다시 도전`;
   if (won) cheer(); refreshStageSelect();
   $('endPanel').hidden = false;
