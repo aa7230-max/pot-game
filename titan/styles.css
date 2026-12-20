@@ -215,3 +215,8 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #speedGauge[data-tier="2"] b{color:#ffd34d}
 #speedGauge[data-tier="3"] b{color:#ff7a59}
 @media (min-width:900px){#speedGauge{bottom:278px}#speedGauge b{font-size:32px}}
+
+/* .108 설명창 드래그 스크롤 */
+#startPanel,#endPanel{touch-action:pan-y}
+.panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.panel button{touch-action:pan-y}
