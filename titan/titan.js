@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.99';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.99';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.99';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.99';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.99';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.99';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.99';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.99';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.99';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.99';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.99';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.100';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.100';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.100';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.100';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.100';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.100';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.100';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.100';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.100';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.100';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.100';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -378,7 +378,7 @@ function buildingDebris(b, collapsed = false, pullPoint = null) {
 }
 function damageBuildings(point, radius, hits = 1, label = '큰 공격', pullPoint = null) {
   if (!point || hits <= 0) return { changed: 0, collapsed: 0 };
-  let changed = 0, collapsed = 0;
+  let changed = 0, collapsed = 0, changedCrack = 0;
   for (const b of buildings) {
     if (b.tower || b.destroyed) continue;
     const dx = Math.max(Math.abs(point.x - b.x) - b.w / 2, 0);
@@ -389,16 +389,18 @@ function damageBuildings(point, radius, hits = 1, label = '큰 공격', pullPoin
       b.destroyed = true; b.damageStage = 2; collapsed++;
       buildingDebris(b, true, pullPoint);
       if (S.flyTarget && S.flyTarget.building === b) { S.flyTarget = null; S.wire = null; wireLine.visible = anchorMark.visible = false; }
+      else if (S.wire && Math.abs(S.wire.x - b.x) <= b.w / 2 + 3 && Math.abs(S.wire.z - b.z) <= b.d / 2 + 3 && S.wire.y <= b.top + 6) { S.wire = null; wireLine.visible = anchorMark.visible = false; toast('🪝 걸었던 건물이 무너져 와이어가 풀렸어요', 1400); } // v100 내 스킬로 앵커 건물이 무너지면 매달리지 않아요
       if (S.rail && (S.rail.aBuilding === b || S.rail.bBuilding === b)) cancelRail(true);
       if (S.linkA === b) { S.linkA = null; selectMark.visible = false; }
     } else {
+      if (b.damageStage < 1) changedCrack++;
       b.damageStage = Math.max(b.damageStage, 1);
       buildingDebris(b, false, pullPoint);
     }
     setBuildingVisual(b);
   }
   if (collapsed) { mangaWord('쿠와아 !', true); toast(`🏚️ ${label}로 건물 ${collapsed}채 붕괴! 잔해가 날아갑니다`, 2200); S.shake = Math.max(S.shake, .95); vibrate([55, 35, 90]); }
-  else if (changed) toast(`🏚️ 건물 균열! 큰 공격 한 번 더 맞으면 무너져요`, 1700);
+  else if (changedCrack) toast(`🏚️ 내 스킬로 건물 균열! 계속 맞히면 무너져요`, 1700); // v100 약한 스킬도 조금씩 부숴요
   return { changed, collapsed };
 }
 function resetBuildings() {
@@ -1451,6 +1453,25 @@ function stepTitanCharge(dt) {
   el.querySelector('b').textContent = `${sk.em} ${sk.kr} ${sc.stage >= 3 ? '풀차징!' : sc.stage ? sc.stage + '단 ' : ''}${sc.stage >= 3 ? '' : Math.round(lv * 100) + '%'}${aim ? ' · 🎯' + aim.dist + 'm' : ' · 드래그 조준'} · 떼면 발사`;
   el.querySelector('i').style.transform = `scaleX(${lv.toFixed(3)})`;
 }
+function bindQuickSkill(btn, fire) {
+  // v100: 누른 뒤 90ms 안에 가로 드래그가 아니면 발동, 손을 떼면 즉시 발동.
+  // 스킬 칸을 좌우로 굴리는 드래그는 취소돼서 스크롤과 겹치지 않고, 조이스틱을 잡은 채 다른 손가락으로도 돼요.
+  let pend = null;
+  btn.addEventListener('pointerdown', (e) => {
+    if (pend) return;
+    const p = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, timer: 0 };
+    pend = p;
+    p.timer = setTimeout(() => { if (pend === p) { pend = null; fire(); } }, 90);
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!pend || e.pointerId !== pend.pid) return;
+    if (Math.abs(e.clientX - pend.x0) > 14 && Math.abs(e.clientX - pend.x0) > Math.abs(e.clientY - pend.y0)) { clearTimeout(pend.timer); pend = null; }
+  });
+  const up = (e) => { if (!pend || e.pointerId !== pend.pid) return; clearTimeout(pend.timer); pend = null; fire(); };
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', (e) => { if (pend && e.pointerId === pend.pid) { clearTimeout(pend.timer); pend = null; } });
+  btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }); // pointer로 이미 발동, click 중복 방지
+}
 function buildSkillDock() {
   const dock = $('skillDock');
   // v99 아래 스킬 칸 좌우 드래그 이동. 전역 touchmove 차단 때문에 네이티브 스크롤이 막혀 있어 포인터로 직접 굴려요.
@@ -1497,7 +1518,7 @@ function buildSkillDock() {
       b.addEventListener('pointermove', (e) => { if (titanChg && titanChg.src === 'button' && titanChg.pid === e.pointerId) { titanChg.dx = e.clientX - titanChg.x0; titanChg.dy = e.clientY - titanChg.y0; if (Math.hypot(titanChg.dx, titanChg.dy) > 10) titanChg.aimOn = true; } });
       b.addEventListener('pointerup', (e) => { if (titanChg && titanChg.src === 'button' && titanChg.pid === e.pointerId) { titanChg.dx = e.clientX - titanChg.x0; titanChg.dy = e.clientY - titanChg.y0; releaseTitanCharge('button'); } });
       b.addEventListener('pointercancel', (e) => { if (titanChg && titanChg.src === 'button' && titanChg.pid === e.pointerId) releaseTitanCharge('button', true); });
-    } else b.addEventListener('click', () => castSkill(sk.n));
+    } else bindQuickSkill(b, () => castSkill(sk.n)); // v100 와이어 비행 중에도 톡 누르면 바로 발동(click은 이동 중 놓쳐요)
     dock.appendChild(b); skillButtons.set(sk.key, b);
   }
   // 💀 v98 영역전개도 스킬 칸 안에 같은 규격 버튼으로
@@ -1505,7 +1526,7 @@ function buildSkillDock() {
   db.id = 'domainBtn'; db.className = 'domain-skill';
   db.innerHTML = '💀<small>영역전개</small>';
   db.title = '영역전개 · 기 4칸(풀충전) · 게임당 2회';
-  db.addEventListener('click', castDomain);
+  bindQuickSkill(db, castDomain); // v100 영역전개도 비행 중 톡 발동
   dock.appendChild(db); skillButtons.set('domain', db);
 }
 buildSkillDock();
@@ -1515,6 +1536,8 @@ function skillTargetPoint() {
     if (t) { const point = t.pos.clone().add(V3(0, t.mesh.height * .72, 0)); return { titan: t, point, dist: point.distanceTo(S.pos), locked: true }; } // 몸통 자동 조준(목덜미 크리티컬은 베기/정밀 스킬로)
   }
   const f = aimDir(); // 날아다니면서도 시선이 닿는 거인을 조준(위/아래 포함)
+  const flying = !!(S.wire || S.flyTarget || (S.rail && S.rail.phase === 'ride')); // v100 와이어 비행 중 조준
+  const velDir = S.vel && S.vel.lengthSq() > 64 ? S.vel.clone().normalize() : null;
   let best = null, bestScore = -1;
   for (const t of titans) {
     if (t.dead) continue;
@@ -1522,18 +1545,19 @@ function skillTargetPoint() {
     const body = t.pos.clone().add(V3(0, t.mesh.height * .66, 0));
     for (const cand of [nape, body]) {
       const to = cand.clone().sub(S.pos), dist = to.length();
-      if (dist > 185) continue;
+      if (dist > (flying ? 230 : 185)) continue;
       const dot = to.normalize().dot(f);
       // v77 십자선(화면 좌표)에 가까운 목덜미·몸통을 우선, 닿으면 빨간 잠금
       const _v = cand.clone().project(camera);
       const _dPx = _v.z > 1 ? 9 : Math.hypot((_v.x - titanAimRet.x) * innerWidth * .5, (-_v.y - titanAimRet.y) * innerHeight * .5) / Math.max(240, Math.min(innerWidth, innerHeight));
       const _ret = clamp(1 - _dPx / .42, 0, 1);
-      const score = dot * 1.6 + _ret * 1.8 - dist / 160 + (cand === nape ? .12 : 0);
-      if (dot > .28 && score > bestScore) { bestScore = score; best = { titan: t, point: cand.clone(), dist, locked: dot > .82 || _ret > .82 }; }
+      const velDot = velDir ? to.clone().dot(velDir) : 0; // v100 날아가는 방향 앞 거인도 잡아요
+      const score = dot * 1.6 + _ret * 1.8 - dist / 160 + (cand === nape ? .12 : 0) + (flying ? Math.max(0, velDot) * .9 : 0);
+      if ((dot > (flying ? .02 : .28) || (flying && velDot > .45)) && score > bestScore) { bestScore = score; best = { titan: t, point: cand.clone(), dist, locked: dot > .82 || _ret > .82 || (flying && velDot > .8) }; }
     }
   }
   if (best) { S.lockTitan = best.titan; return best; }
-  const near = nearestTitan(70); // 시야 밖이어도 가까우면 몸통을 노려요
+  const near = nearestTitan(flying ? 150 : 70); // v100 비행 중엔 시야 밖이어도 가까운 거인 몸통을 노려요
   if (near) return { titan: near, point: near.pos.clone().add(V3(0, near.mesh.height * .66, 0)), dist: near.pos.distanceTo(S.pos) };
   return { titan: null, point: S.pos.clone().addScaledVector(f, 42), dist: 42 };
 }
@@ -1621,7 +1645,10 @@ function impactSkill(sk, point, col, titan, chargeLv = 0) {
   }
 
   // 건물: 큰 공격 두 번이면 붕괴. 블랙홀은 파편까지 특이점으로 빨려 들어가요.
-  const buildingHits = baseDmg >= 42 ? (chSc && chSc.level >= .85 ? 2 : 1) : baseDmg >= 35 ? .5 : 0;   // 풀차징은 건물 한 방 붕괴급
+  // v100 내 스킬로 건물이 부서져요: 약한 스킬도 균열(.5~.75), 큰 스킬은 1~2방 붕괴, 풀차징은 한 방급.
+  // 블랙홀은 기본 dmg가 낮아 burst로 계산해요. 결계(bld 0)만 건물 피해 없음.
+  const bldBase = (def.bld || 0) * .75 + (sk.key === 'blackhole' ? .45 : 0);
+  const buildingHits = def.bld ? clamp(bldBase + (chSc ? chSc.level * 1.15 : 0), .5, 2) : 0;
   damageBuildings(point, (def.splash || 5) * 1.35 + 4, buildingHits, `${sk.n}번 ${sk.kr}`,
     sk.key === 'blackhole' ? point.clone().add(V3(0, 7, 0)) : null);
 
@@ -1656,7 +1683,8 @@ function playerBlockPush(dmg, srcPos) {
 function playerRecoil(strength) {
   if (strength < .55) return;
   const k = clamp((strength - .55) / .9, 0, 1), f = facing();
-  S.vel.addScaledVector(f, -(5 + 10 * k)); S.recoilT = .55 + .3 * k;
+  const flyScale = (S.wire || S.flyTarget || (S.rail && S.rail.phase === 'ride')) ? .3 : 1; // v100 와이어 비행 중 반동으로 궤도가 깨지지 않게
+  S.vel.addScaledVector(f, -(5 + 10 * k) * flyScale); S.recoilT = .55 + .3 * k;
   S.phys = S.phys && S.phys.t < S.phys.dur ? S.phys : { tier: 1, t: 0, dur: .55, dx: -f.x, dz: -f.z, down: 0, recoil: true };
   if (titanCalm() !== 'quiet') { burst(S.pos.clone().add(V3(0, .25, 0)), 0xe8dcc4, Math.round(5 + 8 * k), 6, .55, 1.4); vfx.ring(S.pos.clone().setY(Math.max(.1, S.pos.y)), 0xe8dcc4, 4 + 4 * k, .45); }
 }
@@ -1738,7 +1766,7 @@ function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.p
     // 🌟 에너지파(거인): 양손 차징 뒤 굵은 빔 + 반동
     Sfx.skill && Sfx.skill('portal'); toast('🌟 에너지파 차징… 양손을 모아요!', 900);
     burst(from, col, 24, 6, .55, 1.5); vfx.ring(from.clone().setY(Math.max(.15, S.pos.y)), col, 3.4, .65);
-    setTimeout(() => { if (!S.playing || S.over) return; beamFx(from, point, col, 2.5); beamFx(from.clone().add(V3(0,.4,0)), point, 0xffffff, 1.1); burst(point, col, 34, 10, .7, 1.7); playerRecoil(1.35); S.cameraKick = Math.max(S.cameraKick, 1.15); hit(point.clone()); }, 650);
+    setTimeout(() => { if (!S.playing || S.over) return; const nowFrom = S.pos.clone().add(V3(0, 2.2, 0)).addScaledVector(facing(), 3.4); const nowTgt = skillTargetPoint(); const nowPoint = nowTgt.titan ? nowTgt.point : point; beamFx(nowFrom, nowPoint, col, 2.5); beamFx(nowFrom.clone().add(V3(0,.4,0)), nowPoint, 0xffffff, 1.1); burst(nowPoint, col, 34, 10, .7, 1.7); playerRecoil(1.35); S.cameraKick = Math.max(S.cameraKick, 1.15); impactSkill(sk, nowPoint.clone(), col, nowTgt.titan || titan, cl); }, 650); // v100 비행 중 쏴도 발사 순간 위치·거인으로 다시 조준
   } else if (sk.key === 'firewave') {
     Sfx.cast && Sfx.cast('fire');
     vfx.fireWave(ground.clone(), R, { onHit: (stage) => { if (stage === 1) hit(point.clone()); } });
@@ -1747,6 +1775,7 @@ function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.p
     const fromPos=S.pos.clone(), dest=point.clone(); dest.y=Math.max(groundHeight(dest),S.pos.y);
     for(let i=0;i<5;i++){ const pp=fromPos.clone().lerp(dest,i/4); vfx.ring(pp.clone().setY(Math.max(.12,pp.y)),i%2?0x8a5cff:0x1a1030,3.2-i*.3,.55); vfx.burst(pp.clone().add(V3(0,1.2,0)),i%2?0xb98cff:0x2a1a4a,16,1.1); }
     S.pos.copy(dest); if(S.vel)S.vel.set(0,0,0);
+    if (S.wire || S.flyTarget || S.rail) { S.wire = null; S.flyTarget = null; cancelRail(false); wireLine.visible = anchorMark.visible = false; } // v100 그림자 이동은 와이어를 풀고 이동
     mangaWord('스윽… 서걱!',true);
     setTimeout(()=>{ vfx.bigSlash(point.clone(),5,{yaw:Math.atan2(point.x-dest.x,point.z-dest.z),onCut:(st)=>{if(st===2)hit(point.clone());}}); },160);
   } else if (sk.key === 'terra') {
@@ -2806,6 +2835,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD };
+window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
