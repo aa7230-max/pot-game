@@ -6,24 +6,24 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.95';
-import { createVoice } from './voice.js?v=2026.12.20.95';
-import { createVfx } from './vfx.js?v=2026.12.20.95';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.95';
-import { createHands } from './gesture.js?v=2026.12.20.95';
-import { Sfx } from './audio.js?v=2026.12.20.95';
-import { createCompass } from './radar.js?v=2026.12.20.95';
-import { createAtmos } from './atmos.js?v=2026.12.20.95';
-import { createWeaveHands } from './weave.js?v=2026.12.20.95';
-import { createNoTouch } from './notouch.js?v=2026.12.20.95';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.95';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.95';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.95';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.95';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.95';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.95';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.95';   // 🕳️ 검정 구멍 마왕 실루엣
-import { createRockGiant } from './rockgiant.js?v=2026.12.20.95';   // 🪨 기술연습 암석 거인 더미
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.97';
+import { createVoice } from './voice.js?v=2026.12.20.97';
+import { createVfx } from './vfx.js?v=2026.12.20.97';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.97';
+import { createHands } from './gesture.js?v=2026.12.20.97';
+import { Sfx } from './audio.js?v=2026.12.20.97';
+import { createCompass } from './radar.js?v=2026.12.20.97';
+import { createAtmos } from './atmos.js?v=2026.12.20.97';
+import { createWeaveHands } from './weave.js?v=2026.12.20.97';
+import { createNoTouch } from './notouch.js?v=2026.12.20.97';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.97';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.97';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.97';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.97';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.97';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.97';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.97';
+import { createRockGiant } from './rockgiant.js?v=2026.12.20.97'; // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -274,7 +274,14 @@ body.mb-open #intro,body.mb-open #toast,body.mb-open #load,body.mb-open #bPadAtk
 #mb-dock{position:absolute;right:var(--pad);bottom:var(--pad);z-index:8;display:flex;flex-direction:row;align-items:flex-end;gap:6px}
 #mb-acts{position:relative;display:grid;grid-template-columns:repeat(3,var(--btn));grid-template-rows:repeat(2,var(--btn));gap:5px;padding:4px;border-radius:17px;background:linear-gradient(160deg,rgba(255,253,246,.26),rgba(120,160,190,.16));border:1.5px solid rgba(255,255,255,.34);backdrop-filter:blur(8px);box-shadow:0 5px 14px rgba(0,10,25,.2)}
 #mb-cast{display:flex;flex-direction:column;align-items:center;gap:5px}
-#mb-skillwrap{position:relative;flex:none;align-self:flex-end;display:flex;flex-direction:column;align-items:center;gap:5px}
+#mb-skillwrap{position:relative;flex:none;align-self:flex-end;display:grid;grid-template-columns:var(--btn) var(--basic);grid-template-rows:var(--basic) var(--skill);gap:5px;align-items:center;justify-items:center}
+#mb-gather{grid-column:1;grid-row:1}#mb-basic{grid-column:2;grid-row:1}#mb-ward{grid-column:1;grid-row:2}#mb-dash{grid-column:2;grid-row:2}
+#mb-altitude{position:relative;width:var(--btn);height:var(--btn);border-radius:50%;border:2px solid rgba(255,255,255,.9);font-size:13px;touch-action:none;padding:0;color:#123;background:radial-gradient(circle at 36% 30%,#ffffff,#d8ecff 55%,#8fc4ff);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(5px);overflow:hidden}
+#mb-altitude small{font-size:6.5px;font-weight:900;line-height:1;pointer-events:none}
+#mb-altitude i{font-style:normal;line-height:1;pointer-events:none;transition:transform .08s}
+#mb-ward{flex-direction:column}#mb-ward small{font-size:6.5px;font-weight:900;line-height:1}
+#mb-gather{flex-direction:column}#mb-gather small{position:static!important;font-size:6px!important}
+#mb-altitude.up{background:radial-gradient(circle at 36% 20%,#fff,#9fe0ff 55%,#3f9bff)}#mb-altitude.down{background:radial-gradient(circle at 36% 80%,#fff,#ffd8a8 55%,#ff9a5a)}
 #mb-palette{position:absolute;right:0;bottom:calc(100% + 6px);display:none;gap:5px;padding:5px;border-radius:16px;background:rgba(12,20,32,.78);border:1.5px solid rgba(255,255,255,.45);box-shadow:0 8px 20px rgba(0,0,0,.35);backdrop-filter:blur(8px);z-index:9}
 #mb-palette.on{display:flex}
 #mb-palette .ps{position:relative;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.62);background:linear-gradient(160deg,rgba(255,253,245,.96),rgba(255,230,200,.9));color:#5a3a1e;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;touch-action:none}
@@ -681,7 +688,7 @@ body.mb-open #intro,body.mb-open #toast,body.mb-open #load,body.mb-open #bPadAtk
 #mb-energy{display:none;position:relative;width:var(--basic);height:var(--basic);border-radius:50%;border:2px solid rgba(255,255,255,.92);font-size:18px;z-index:8;touch-action:none;padding:0;align-items:center;justify-content:center;color:#2a1a5a;background:radial-gradient(circle at 36% 30%,#ffffff,#e6dcff 55%,#b79cff);box-shadow:0 3px 0 rgba(70,40,140,.4),inset 0 1px 0 #fff}
 #mb-energy small{position:absolute;left:0;right:0;bottom:4px;font-size:7.5px;font-weight:900;opacity:.85}
 #mb.sky #mb-energy{display:flex}
-#mb.sky #mb-ward,#mb.sky #mb-skill,#mb.sky #mb-slow,#mb.sky #mb-melee,#mb.sky #mb-domain-ult,#mb.sky #mb-radar,#mb.sky #mb-obj,#mb.sky #mb-practice{display:none!important}
+#mb.sky #mb-skill,#mb.sky #mb-slow,#mb.sky #mb-melee,#mb.sky #mb-domain-ult,#mb.sky #mb-radar,#mb.sky #mb-obj,#mb.sky #mb-practice{display:none!important}
 #mb.sky #mb-acts{grid-template-columns:repeat(2,var(--btn))}
 #mb.sky .mb-sub{display:none}
 #mb.left #mb-dock{right:auto;left:var(--pad);flex-direction:row-reverse}
@@ -854,7 +861,7 @@ function ensureDom() {
         <button id="mb-run" title="달리기 — 누르고 있는 동안 빠르게 (Shift)">🏃<small>달리기</small></button>
         <button id="mb-jump" title="점프 (Space) — 공중에서 ⚡를 누르면 내려찍기!">🦘<small>점프</small></button>
         <button id="mb-fly" title="톡 누르면 비행 모드 · 다시 누르면 착륙 · 꾹 누르면 더 높이 (E)"><span class="en"></span>🪽<small>날기</small></button>
-        <button id="mb-ward" title="결계 (Q)">🛡️<small>결계</small></button>
+        <button id="mb-altitude" title="상승·하강 — 위로 밀면 상승, 아래로 밀면 하강"><i>↕</i><small>상하</small></button>
         <button id="mb-skill" title="스킬 — 톡 누르면 발동 · 누른 채 당기면 사거리 조준 후 발사 · 가만히 길게 누르면 4개 중 골라요 (1~4)"><span class="em">🔥</span><span class="nm">화염</span><span class="kc">⚡5</span><span class="cd"></span></button>
         <button id="mb-slow" title="슬로우 (Y) — 날아오는 스킬을 늦추고, 스킬로 되받아쳐 부수세요">🐌<small>슬로우</small><span class="cd"></span></button>
         <div id="mb-palette"></div>
@@ -866,12 +873,11 @@ function ensureDom() {
       <div id="mb-skillwrap">
         <button id="mb-basic" title="⚡ 졸트라크 — 톡=발동, 짧게 눌러 차징, 길게(0.45초) 누르면 스킬 선택 (B)"><span class="en2"></span><span id="mb-basic-em">⚡</span><small id="mb-basic-label">졸트라크</small></button>
         <button id="mb-gather" title="꾹 누르면 기를 모아요 (G)">🔋<small>기모으기</small></button>
+        <button id="mb-ward" title="실드·결계 (Q)">🛡️<small>실드</small></button>
         <button id="mb-dash" title="대시 (V) — 가장 많이 쓰는 버튼이라 오른엄지 자리 · 공중에서는 빠르게 날아가요">💨<small>대시</small><span class="cd"></span></button>
       </div>
     </div>
     <div id="mb-lact">
-      <button id="mb-up" title="상승 — 누르는 동안 하늘 끝까지 (음성 “올라가”)">▲<small>상승</small></button>
-      <button id="mb-down" title="하강 — 누르는 동안 급강하 (음성 “내려가”)">▼<small>하강</small></button>
       <button id="mb-land" title="빠른 착륙 — 공중에서 누르면 바로 내려와요 (H)">🛬<small>착륙</small></button>
       <button id="mb-mic" title="음성 공격 — 결계, 1번부터 13번, 영역전개"><i id="mb-mic-dot"></i>🎙️</button>
     </div>
@@ -1325,20 +1331,23 @@ function ensureDom() {
   jb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); jump('player'); });
   jb.addEventListener('contextmenu', (e) => e.preventDefault());
   // 🛬 빠른 착륙 — 조이스틱 쪽 엄지 옆(기 모으기 바로 옆)
-  const upB = el('mb-up'), dnB = el('mb-down');   // 🪐 상승/하강 터치 — 양손 동시 입력에도 각자 pointer capture로 유지
-  if (upB) {
-    const on = (e) => { e.preventDefault(); e.stopPropagation(); B.upBtn = true; B.downBtn = false; B.flyDownAt = performance.now() - 300; if (B.player) { B.player.flyMode = true; B.player.landing = null; } try { upB.setPointerCapture(e.pointerId); } catch (err) {} };
-    const off = (e) => { B.upBtn = false; try { upB.releasePointerCapture(e.pointerId); } catch (err) {} };
-    upB.addEventListener('pointerdown', on); upB.addEventListener('pointerup', off);
-    upB.addEventListener('pointercancel', off); upB.addEventListener('lostpointercapture', () => { B.upBtn = false; });
-    upB.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
-  if (dnB) {
-    const on = (e) => { e.preventDefault(); e.stopPropagation(); B.downBtn = true; B.upBtn = false; if (B.player) { B.player.flyMode = false; B.player.flyHold = false; B.player.hoverT = 0; B.player.landing = null; } B.voiceFlyUntil = 0; try { dnB.setPointerCapture(e.pointerId); } catch (err) {} };
-    const off = (e) => { B.downBtn = false; try { dnB.releasePointerCapture(e.pointerId); } catch (err) {} };
-    dnB.addEventListener('pointerdown', on); dnB.addEventListener('pointerup', off);
-    dnB.addEventListener('pointercancel', off); dnB.addEventListener('lostpointercapture', () => { B.downBtn = false; });
-    dnB.addEventListener('contextmenu', (e) => e.preventDefault());
+  const altB = el('mb-altitude');   // ↕ v97 상승·하강 합체: 오른쪽 버튼을 위로 밀면 상승, 아래로 밀면 하강
+  if (altB) {
+    let altPid = null, altY0 = 0;
+    const setAlt = (dy) => {
+      const up = dy < -10, down = dy > 10;
+      B.upBtn = up; B.downBtn = down;
+      altB.classList.toggle('up', up); altB.classList.toggle('down', down);
+      const ic = altB.querySelector('i'); if (ic) { ic.textContent = up ? '▲' : down ? '▼' : '↕'; ic.style.transform = `translateY(${Math.max(-7, Math.min(7, dy * .18))}px)`; }
+      if (up && B.player) { B.flyDownAt = performance.now() - 300; B.player.flyMode = true; B.player.landing = null; }
+      if (down && B.player) { B.player.flyMode = false; B.player.flyHold = false; B.player.hoverT = 0; B.player.landing = null; B.voiceFlyUntil = 0; }
+    };
+    const altOff = (e) => { if (altPid !== e.pointerId) return; altPid = null; setAlt(0); try { altB.releasePointerCapture(e.pointerId); } catch (err) {} };
+    altB.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); altPid = e.pointerId; altY0 = e.clientY; setAlt(0); try { altB.setPointerCapture(e.pointerId); } catch (err) {} });
+    altB.addEventListener('pointermove', (e) => { if (altPid === e.pointerId) setAlt(e.clientY - altY0); });
+    altB.addEventListener('pointerup', altOff); altB.addEventListener('pointercancel', altOff);
+    altB.addEventListener('lostpointercapture', () => { altPid = null; setAlt(0); });
+    altB.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   const lb = el('mb-land');
   lb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); quickLand('button'); });
@@ -2909,7 +2918,7 @@ export async function open(opts = {}) {
   if (B.practice && !B.net) B.bot.scale.setScalar(1.35);   // 🎯 연습장 표적 = 태양 머리 거인처럼 크게
   B.scene.add(B.bot);
   if (isDemonStage(B.story)) { B.demon = createDemon(THREE, B.story); B.scene.add(B.demon.group); B.scene.add(B.demon.hole); B.bot.visible=false; }
-  if (B.practice && !B.net) { B.rock = createRockGiant(THREE); B.scene.add(B.rock.group); window.__rockDummy = B.rock; }   // 🪨 기술연습에만 더미(1대1 일반 적 유지)
+  if (B.practice && !B.net) { B.rock = createRockGiant(THREE); B.scene.add(B.rock.group); window.__rockDummy = B.rock; }
   el('mb-top').querySelector('.mb-hpwrap.e .mb-name').textContent = `${foeIcon()} ${foeName()}`;
   el('mb-foeplate').querySelector('b').textContent = `${foeIcon()} ${foeName()}`;
 
@@ -2974,7 +2983,7 @@ export async function open(opts = {}) {
   el('mb-handcard').innerHTML = '<b>✋ 손 조작 꺼짐</b><span>버튼으로도 다 돼요 · 손 기술은 🖐️ 가이드에 있어요</span>';
   el('mb-face').classList.add('hide');
   if (B.net) safe('net', netConnect);
-  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크 버튼을 짧게 눌러 차징해 쏘면 착탄 폭발! 길게 누르면 스킬을 바꿀 수 있어요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 졸트라크 버튼 길게 누르면 음성 없이 스킬 바꾸기!' : B.practice ? '🎯 기술 연습장 — 오른쪽 🪨 암석 거인 더미가 걷고·웅크려 예고하고·내려찍어요 · 🪨 거인 피격 버튼으로 스프링 확인' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
+  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크 버튼을 짧게 눌러 차징해 쏘면 착탄 폭발! 길게 누르면 스킬을 바꿀 수 있어요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 졸트라크 버튼 길게 누르면 음성 없이 스킬 바꾸기!' : B.practice ? '🎯 기술 연습장 — 🌑5 🦊6 🕳️7 🗡️8키 · 음성 “싱크홀·베기”' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
   B.last = performance.now();
   B.loopGen = (B.loopGen || 0) + 1; loop(B.last, B.loopGen);
   // 🖐️ 손 조작은 기본 켜짐 — 배틀이 자리 잡은 뒤 너무 이르지 않게(0.45초) 알아서 켜고,
