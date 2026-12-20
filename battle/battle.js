@@ -6,23 +6,24 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.94';
-import { createVoice } from './voice.js?v=2026.12.20.94';
-import { createVfx } from './vfx.js?v=2026.12.20.94';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.94';
-import { createHands } from './gesture.js?v=2026.12.20.94';
-import { Sfx } from './audio.js?v=2026.12.20.94';
-import { createCompass } from './radar.js?v=2026.12.20.94';
-import { createAtmos } from './atmos.js?v=2026.12.20.94';
-import { createWeaveHands } from './weave.js?v=2026.12.20.94';
-import { createNoTouch } from './notouch.js?v=2026.12.20.94';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.94';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.94';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.94';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.94';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.94';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.94';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.94';   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.95';
+import { createVoice } from './voice.js?v=2026.12.20.95';
+import { createVfx } from './vfx.js?v=2026.12.20.95';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.95';
+import { createHands } from './gesture.js?v=2026.12.20.95';
+import { Sfx } from './audio.js?v=2026.12.20.95';
+import { createCompass } from './radar.js?v=2026.12.20.95';
+import { createAtmos } from './atmos.js?v=2026.12.20.95';
+import { createWeaveHands } from './weave.js?v=2026.12.20.95';
+import { createNoTouch } from './notouch.js?v=2026.12.20.95';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.95';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.95';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.95';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.95';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.95';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.95';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.95';   // 🕳️ 검정 구멍 마왕 실루엣
+import { createRockGiant } from './rockgiant.js?v=2026.12.20.95';   // 🪨 기술연습 암석 거인 더미
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -830,7 +831,7 @@ function ensureDom() {
       </div>
       <div class="prow">
         <button id="mb-skin" title="보라 트윈테일·흰 드레스 스킨 켜기/끄기">👧 스킨</button>
-        <button id="mb-reset-bld" title="건물 다시 세우기">🏢 건물 리셋</button>
+        <button id="mb-reset-bld" title="건물 다시 세우기">🏢 건물 리셋</button><button id="mb-rock-hit" title="암석 거인 더미 피격 스프링 보기">🪨 거인 피격</button>
         <button id="mb-book-btn">🔟 스킬 10</button>
       </div>
     </div>
@@ -2690,6 +2691,7 @@ function wirePractice() {
   el('mb-domain-ult')?.addEventListener('click', () => castDomainUlt('button'));
   el('mb-skin')?.addEventListener('click', toggleSkin);
   el('mb-reset-bld')?.addEventListener('click', resetPracticeBuildings);
+  el('mb-rock-hit')?.addEventListener('click', () => { if (B.rock) { B.rock.hit(1); toast('🪨 암석 거인 피격 — 뒤로 젖혀졌다 스프링으로 돌아와요', 1300); buzz(HAPTIC.tap); } });
   el('mb-book-btn')?.addEventListener('click', openBook);
   el('mb-book-close')?.addEventListener('click', () => el('mb-book')?.classList.add('hidden'));
   // 📋 음성 명령 목록 — 번호+이름 같이 보고, 눌러서 바로 발동도 돼요
@@ -2734,7 +2736,7 @@ export async function open(opts = {}) {
   // 손 조작 자동 시작 상태를 매 판 새로 (이전 판의 '껐음·건너뜀'을 끌고 오지 않게)
   B.handAutoDone = false; B.handSkip = false; B.camNote = null; B.camQuiet = false;
   if (B.handRetryFn) { try { el('mb').removeEventListener('pointerdown', B.handRetryFn, true); } catch (e) { } B.handRetryFn = null; B.handRetry = false; }
-  B.practice = !!opts.practice; B.story = opts.story||0; B.unified = !B.practice && !B.story; B.skyClash = !!opts.sky || B.unified || isDemonStage(B.story); B.demon=null;   // 🕳️ 마왕전은 하늘 맵에서   // v82 1대1+하늘 합침: 한 맵·한 카메라·한 규칙(무거움/중복 제거)
+  B.practice = !!opts.practice; B.story = opts.story||0; B.rock=null; B.unified = !B.practice && !B.story; B.skyClash = !!opts.sky || B.unified || isDemonStage(B.story); B.demon=null;   // 🕳️ 마왕전은 하늘 맵에서   // v82 1대1+하늘 합침: 한 맵·한 카메라·한 규칙(무거움/중복 제거)
   B.stage = 1; B.stageDmg = 1; B.stageDecor = null;
   B.voidCd = 0; B.konCd = 0; B.sinkCd = 0; B.slashCd = 0;
   B.cls = ['mage', 'archer', 'warrior'].includes(opts.cls) ? opts.cls : 'mage';
@@ -2907,6 +2909,7 @@ export async function open(opts = {}) {
   if (B.practice && !B.net) B.bot.scale.setScalar(1.35);   // 🎯 연습장 표적 = 태양 머리 거인처럼 크게
   B.scene.add(B.bot);
   if (isDemonStage(B.story)) { B.demon = createDemon(THREE, B.story); B.scene.add(B.demon.group); B.scene.add(B.demon.hole); B.bot.visible=false; }
+  if (B.practice && !B.net) { B.rock = createRockGiant(THREE); B.scene.add(B.rock.group); window.__rockDummy = B.rock; }   // 🪨 기술연습에만 더미(1대1 일반 적 유지)
   el('mb-top').querySelector('.mb-hpwrap.e .mb-name').textContent = `${foeIcon()} ${foeName()}`;
   el('mb-foeplate').querySelector('b').textContent = `${foeIcon()} ${foeName()}`;
 
@@ -2971,7 +2974,7 @@ export async function open(opts = {}) {
   el('mb-handcard').innerHTML = '<b>✋ 손 조작 꺼짐</b><span>버튼으로도 다 돼요 · 손 기술은 🖐️ 가이드에 있어요</span>';
   el('mb-face').classList.add('hide');
   if (B.net) safe('net', netConnect);
-  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크 버튼을 짧게 눌러 차징해 쏘면 착탄 폭발! 길게 누르면 스킬을 바꿀 수 있어요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 졸트라크 버튼 길게 누르면 음성 없이 스킬 바꾸기!' : B.practice ? '🎯 기술 연습장 — 🌑5 🦊6 🕳️7 🗡️8키 · 음성 “싱크홀·베기”' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
+  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크 버튼을 짧게 눌러 차징해 쏘면 착탄 폭발! 길게 누르면 스킬을 바꿀 수 있어요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 졸트라크 버튼 길게 누르면 음성 없이 스킬 바꾸기!' : B.practice ? '🎯 기술 연습장 — 오른쪽 🪨 암석 거인 더미가 걷고·웅크려 예고하고·내려찍어요 · 🪨 거인 피격 버튼으로 스프링 확인' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
   B.last = performance.now();
   B.loopGen = (B.loopGen || 0) + 1; loop(B.last, B.loopGen);
   // 🖐️ 손 조작은 기본 켜짐 — 배틀이 자리 잡은 뒤 너무 이르지 않게(0.45초) 알아서 켜고,
@@ -6436,6 +6439,7 @@ function step(dt) {
   E.face = lerpAngle(E.face, eFace, Math.min(1, dt * (E.seen === false ? 3 : 6)));
   B.bot.rotation.y = E.face + (E.spinA || 0);
   if (B.demon) { B.bot.visible=false; safe('demon',()=>B.demon.tick(performance.now()/1000, dt, E, P.pos)); }
+  if (B.rock) safe('rock',()=>B.rock.tick(performance.now()/1000, dt));
   if (B.foeParts) { const _t = performance.now() / 1000; B.foeParts.sun.rotation.z = _t * 0.35; B.foeParts.runes.rotation.z = -_t * 0.8; B.foeParts.orb.position.y = 1.74 + Math.sin(_t * 2.4) * 0.06; }
   if (E.hitT > 0) { E.hitT -= dt; B.bot.rotation.z = 0.16 + clamp(-E.kv.x * 0.02, -0.2, 0.2); B.bot.rotation.x = clamp((E.kvY || 0) * 0.05, -0.5, 0.5); }
   else if (isTired(E)) { B.bot.rotation.x = lerp(B.bot.rotation.x, 0.32 + Math.sin(performance.now() / 130) * 0.05, Math.min(1, dt * 10)); B.bot.rotation.z = lerp(B.bot.rotation.z, 0, dt * 6); }
