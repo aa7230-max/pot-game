@@ -205,3 +205,13 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #titanXh.charging{box-shadow:0 0 0 1.5px rgba(0,0,0,.4),0 0 10px rgba(255,210,122,.8)}
 #titanXh.charging.lock{box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 0 20px rgba(255,30,30,1)}
 #skillDock button.charging{filter:brightness(1.35);box-shadow:0 0 0 2px #ffd27a,0 0 14px rgba(255,170,60,.8)}
+
+/* v105 속도감: 비네트가 속도에 비례해 조여들고, 게이지는 빠를 때만 오른쪽 아래에 떠요 */
+#vignette{box-shadow:inset 0 0 calc(var(--spd,0) * 130px) rgba(10,16,28,calc(var(--spd,0) * .55))}
+#speedGauge{position:fixed;right:18px;bottom:264px;z-index:5;pointer-events:none;text-align:right;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;color:#eaf6ff;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#speedGauge.on{opacity:1;transform:none}
+#speedGauge span{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85}
+#speedGauge b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+#speedGauge[data-tier="2"] b{color:#ffd34d}
+#speedGauge[data-tier="3"] b{color:#ff7a59}
+@media (min-width:900px){#speedGauge{bottom:278px}#speedGauge b{font-size:32px}}
