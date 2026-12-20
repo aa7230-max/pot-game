@@ -6,24 +6,25 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.102';
-import { createVoice } from './voice.js?v=2026.12.20.102';
-import { createVfx } from './vfx.js?v=2026.12.20.102';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.102';
-import { createHands } from './gesture.js?v=2026.12.20.102';
-import { Sfx } from './audio.js?v=2026.12.20.102';
-import { createCompass } from './radar.js?v=2026.12.20.102';
-import { createAtmos } from './atmos.js?v=2026.12.20.102';
-import { createWeaveHands } from './weave.js?v=2026.12.20.102';
-import { createNoTouch } from './notouch.js?v=2026.12.20.102';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.102';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.102';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.102';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.102';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.102';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.102';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.102';
-import { createRockGiant } from './rockgiant.js?v=2026.12.20.102'; // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.103';
+import { createVoice } from './voice.js?v=2026.12.20.103';
+import { createVfx } from './vfx.js?v=2026.12.20.103';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.103';
+import { createHands } from './gesture.js?v=2026.12.20.103';
+import { Sfx } from './audio.js?v=2026.12.20.103';
+import { createCompass } from './radar.js?v=2026.12.20.103';
+import { createAtmos } from './atmos.js?v=2026.12.20.103';
+import { createWeaveHands } from './weave.js?v=2026.12.20.103';
+import { createNoTouch } from './notouch.js?v=2026.12.20.103';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.103';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.103';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.103';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.103';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.103';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.103';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.103';
+import { createRockGiant } from './rockgiant.js?v=2026.12.20.103';
+import { createAstragon } from './astragon.js?v=2026.12.20.103'; // 🐉 아스트라곤 소환수 (1대1) // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -2919,6 +2920,13 @@ export async function open(opts = {}) {
   B.scene.add(B.bot);
   if (isDemonStage(B.story)) { B.demon = createDemon(THREE, B.story); B.scene.add(B.demon.group); B.scene.add(B.demon.hole); B.bot.visible=false; }
   if (B.practice && !B.net) { B.rock = createRockGiant(THREE); B.scene.add(B.rock.group); window.__rockDummy = B.rock; }
+  // 🐉 1대1: 상대가 아스트라곤을 소환해요 (친구 대전·연습·마왕전 제외)
+  if (!B.net && !B.practice && !isDemonStage(B.story)) {
+    B.astragon = createAstragon(THREE, 0);
+    B.astragon.group.scale.setScalar(1.55);
+    B.astragonState = { hp: 300, max: 300, alive: true, summonT: 0, breathAt: 6.5, tele: null, hitT: 0 };
+    B.scene.add(B.astragon.group); window.__astragon = B.astragon;
+  }
   el('mb-top').querySelector('.mb-hpwrap.e .mb-name').textContent = `${foeIcon()} ${foeName()}`;
   el('mb-foeplate').querySelector('b').textContent = `${foeIcon()} ${foeName()}`;
 
@@ -2992,6 +3000,51 @@ export async function open(opts = {}) {
   B.handAutoT = setTimeout(() => { safe('handAuto', autoHands); }, 450);
 }
 
+/* 🐉 아스트라곤 소환수: 상대 곁을 맴돌며 예고 후 브레스를 쏴요. 대시·결계로 피할 수 있어요. */
+function tickAstragon(dt) {
+  const A = B.astragon, S = B.astragonState; if (!A || !S) return;
+  const E = B.enemy, P = B.player, now = performance.now() / 1000;
+  if (!S.alive || !E.alive) { A.group.visible = false; return; }
+  A.group.visible = true;
+  S.summonT = Math.min(1.4, S.summonT + dt);
+  const summonK = Math.min(1, S.summonT / 1.25);
+  const ang = now * .42;
+  const tx = E.pos.x + Math.cos(ang) * 7.5, tz = E.pos.z + Math.sin(ang) * 7.5;
+  const ty = E.air + 4.6 + Math.sin(now * 1.7) * .8;
+  const k = 1 - Math.exp(-dt * 2.6);
+  A.group.position.x += (tx - A.group.position.x) * k;
+  A.group.position.z += (tz - A.group.position.z) * k;
+  A.group.position.y += (ty - A.group.position.y) * k;
+  const wantYaw = Math.atan2(P.pos.x - A.group.position.x, P.pos.z - A.group.position.z);
+  A.group.rotation.y += ((wantYaw - A.group.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 3.2);
+  let attack = 0;
+  if (!B.over && P.alive && summonK >= 1) {
+    if (!S.tele) {
+      S.breathAt -= dt;
+      if (S.breathAt <= 0) {
+        S.tele = { t: .9, x: P.pos.x, z: P.pos.z, air: P.air };
+        B.vfx.ring(V(P.pos.x, P.air + .15, P.pos.z), 0xff5a3a, 4.6, .9);
+        toast('🐉 아스트라곤 브레스 예고! 붉은 원을 벗어나세요', 1300); buzz(HAPTIC.tap);
+      }
+    } else {
+      attack = 1 - Math.max(0, S.tele.t) / .9;
+      S.tele.t -= dt;
+      if (S.tele.t <= 0) {
+        const from = A.group.position.clone().add(V(0, 3.6, 0));
+        const to = V(S.tele.x, S.tele.air + .8, S.tele.z);
+        if (B.vfx.handBeam) B.vfx.handBeam(from, to, 0x54f2e8, { radius: .55, dur: .6, maxLen: from.distanceTo(to) + 4, palm: 2.4, ring: 1.6, rings: 3, coreColor: 0xffffff, solid: true });
+        B.vfx.explosion(to.clone(), 0x54f2e8, 1.5);
+        const dist = Math.hypot(P.pos.x - S.tele.x, P.pos.z - S.tele.z);
+        if (dist < 4.6 && Math.abs(P.air - S.tele.air) < 5.5) damageUnit('player', 11 + (B.stage || 1) * 2, 'astragon');
+        else toast('🐉 브레스를 피했어요!', 900);
+        S.tele = null; S.breathAt = 7.5 + Math.random() * 2.5;
+      }
+    }
+  }
+  S.hitT = Math.max(0, S.hitT - dt);
+  A.tick(now, { fly: true, attack, summon: summonK, dt, look: true });
+}
+
 function resetMatch() {
   B.domainUsed = 0;   // 영역전개 한 게임 두 번
   B.over = false; B.result = '';
@@ -3018,6 +3071,7 @@ function resetMatch() {
     u.obj.visible = true; u.obj.rotation.set(0, z > 0 ? Math.PI : 0, 0);
   }
   B.enemy.nextCast = 1.8;
+  if (B.astragonState) { const st = B.stage || 1; B.astragonState.max = 260 + st * 45; B.astragonState.hp = B.astragonState.max; B.astragonState.alive = true; B.astragonState.summonT = 0; B.astragonState.breathAt = 6.5; B.astragonState.tele = null; B.astragonState.hitT = 0; if (B.astragon) B.astragon.group.visible = true; }
   Sfx.start(B.skyClash ? 'sky' : 'battle');   // 🎵 하늘=sky 곡, 그 외=battle 곡 (첫 터치 전이면 조용히 넘어가요)
   setWard(false, 'reset');
   B.lockId = ''; B.lockT = 0; B.target = null;
@@ -5013,6 +5067,12 @@ function hitBot(dmg, quiet = false) {
     return;
   }
   B.enemy.hp = Math.max(0, B.enemy.hp - d);
+  if (B.astragonState && B.astragonState.alive && B.astragon) { // 🐉 소환수도 같이 맞아요
+    B.astragonState.hp -= d * .55; B.astragonState.hitT = .35; B.astragon.hit(Math.min(1.4, d / 45));
+    if (B.astragonState.hp <= 0) { B.astragonState.alive = false; B.astragon.group.visible = false;
+      B.vfx.explosion(B.astragon.group.position.clone().add(V(0, 2.4, 0)), 0x54f2e8, 2.0);
+      toast('🐉 아스트라곤을 쓰러뜨렸어요! 브레스가 멈춰요', 2200); Sfx.boom(); buzz(HAPTIC.heavy); }
+  }
   dmgText(B.enemy.pos.clone().add(V(0, 1.9, 0)), `-${d}`, '#ffe28a', d>=30);
   B.enemy.hitT = 0.13;
   // 크게 맞으면 AI가 잠깐 멈칫해요(모으던 기도 끊겨요) — 연타로 몰아붙일 틈
@@ -6449,6 +6509,7 @@ function step(dt) {
   B.bot.rotation.y = E.face + (E.spinA || 0);
   if (B.demon) { B.bot.visible=false; safe('demon',()=>B.demon.tick(performance.now()/1000, dt, E, P.pos)); }
   if (B.rock) safe('rock',()=>B.rock.tick(performance.now()/1000, dt));
+  if (B.astragon) safe('astragon', () => tickAstragon(dt));
   if (B.foeParts) { const _t = performance.now() / 1000; B.foeParts.sun.rotation.z = _t * 0.35; B.foeParts.runes.rotation.z = -_t * 0.8; B.foeParts.orb.position.y = 1.74 + Math.sin(_t * 2.4) * 0.06; }
   if (E.hitT > 0) { E.hitT -= dt; B.bot.rotation.z = 0.16 + clamp(-E.kv.x * 0.02, -0.2, 0.2); B.bot.rotation.x = clamp((E.kvY || 0) * 0.05, -0.5, 0.5); }
   else if (isTired(E)) { B.bot.rotation.x = lerp(B.bot.rotation.x, 0.32 + Math.sin(performance.now() / 130) * 0.05, Math.min(1, dt * 10)); B.bot.rotation.z = lerp(B.bot.rotation.z, 0, dt * 6); }
