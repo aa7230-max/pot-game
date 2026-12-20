@@ -1,18 +1,18 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.21.107';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.107';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.107';
-import { createVfx } from '../battle/vfx.js?v=2026.12.21.107';
-import { Sfx } from '../battle/audio.js?v=2026.12.21.107';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.107';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.107';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.107';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.107';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.107';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.107';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.21.107'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createHands } from '../battle/gesture.js?v=2026.12.21.108';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.108';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.108';
+import { createVfx } from '../battle/vfx.js?v=2026.12.21.108';
+import { Sfx } from '../battle/audio.js?v=2026.12.21.108';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.108';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.108';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.108';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.108';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.108';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.108';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.21.108'; // 🐉 마지막 스테이지 아스트라곤 4마리
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -631,14 +631,14 @@ function buildBigBirds(){ if(bigBirds.length) return;
       const pa=wm.geometry.attributes.position; for(let k=0;k<pa.count;k++){ const x=pa.getX(k); pa.setY(k,pa.getY(k)*(1-Math.abs(x)/9)); }
       wm.rotation.x=-Math.PI/2; wm.position.x=side*3.9; w.add(wm); g.add(w); wings.push(w); }
     const tail=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.6),wingM); tail.rotation.x=-Math.PI/2; tail.position.z=-2.7; g.add(tail);
-    const sc=1.15+ (i%3)*.35; g.scale.setScalar(sc); scene.add(g);
-    bigBirds.push({g,wings,r:150+i*34,h:96+(i%4)*17,sp:(.028+i*.004)*(i%2?1:-1),ph:i*1.7}); }
+    const sc=(1.15+(i%3)*.35)*10; g.scale.setScalar(sc); scene.add(g); // .108 날아다니는 몬스터(큰 새) 10배
+    bigBirds.push({g,wings,r:240+i*36,h:172+(i%4)*30,sp:(.011+i*.0016)*(i%2?1:-1),ph:i*1.7}); }
 }
 function tickBigBirds(nowMs){ buildBigBirds(); const t=nowMs/1000;
   for(const b of bigBirds){ const a=t*b.sp+b.ph;
-    b.g.position.set(Math.cos(a)*b.r,b.h+Math.sin(t*.5+b.ph)*5,Math.sin(a)*b.r);
+    b.g.position.set(Math.cos(a)*b.r,b.h+Math.sin(t*.22+b.ph)*14,Math.sin(a)*b.r);
     b.g.rotation.y=-a+(b.sp>0?0:Math.PI); b.g.rotation.z=(b.sp>0?-1:1)*.18;
-    const flap=Math.sin(t*2.6+b.ph*3)*.55; b.wings[0].rotation.z=flap; b.wings[1].rotation.z=-flap; }
+    const flap=Math.sin(t*.85+b.ph*3)*.34; b.wings[0].rotation.z=flap; b.wings[1].rotation.z=-flap; } // 거대해서 날갯짓은 느리게
 }
 let _skinTex = null;
 function titanSkinTex() {   // v93 거인 피부: 얼룩·핏줄·잔주름 (캔버스 1장 공유, 파일 0)
@@ -848,7 +848,7 @@ const S = {
   playing: false, over: false, wave: 1, stage: 1, kills: 0, spawnedTotal: 0, totalTitans: 13, grabbed: null, eaten: false, village: 1000, villageMax: 1000,
   hp: 100, gas: 100, blade: 100, pos: V3(0, 2, 58), vel: V3(), yaw: Math.PI, pitch: .18,
   wire: null, wireLen: 0, wireTension: 0, wirePhase: 0, lean: 0, squash: 0, squashV: 0, prevVel: V3(), gasHeld: false, handGas: false, slashAt: 0, hurtAt: 0, spawnLeft: 0, spawnAt: 0,
-  joy: { x: 0, y: 0 }, keys: {}, camYaw: Math.PI, camPitch: .18, shake: 0, last: performance.now(),
+  joy: { x: 0, y: 0 }, keys: {}, camYaw: Math.PI, camPitch: .18, camYawT: Math.PI, camPitchT: .18, camPull: 1, shake: 0, last: performance.now(),
   ki: 75, kiCombo: 0, domainUsed: 0, waveInStage: 1, intermissionUntil: 0, waveSpawned: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0,
   tapMode: 'fly', linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, camZoom: 1, fp: false, wireReelUntil: 0, slashSide: 1, slashAnimAt: 0,
   transition: null, introUntil: 0, storyStage: 1, waveInStage: 1, intermissionUntil: 0, waveSpawned: 0,
@@ -1114,10 +1114,10 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - camLast.x, dy = e.clientY - camLast.y;
   if (camStart && camStart.aim) {   // v79 오른손 자유 시선전환, 하얀 점 중간 고정·영점 들어오면 빨강
     titanAimRet.tx = 0; titanAimRet.ty = 0;
-    S.camYaw -= dx * .0068; S.camPitch = clamp(S.camPitch - dy * .0058, -1.28, 1.5);
+    S.camYawT -= dx * .0075; S.camPitchT = clamp(S.camPitchT - dy * .0064, -1.28, 1.5); // .108 가벼운 시선: 목표만 움직이고 실제 시선은 부드럽게 따라가요
   } else {
-    S.camYaw -= dx * .006;
-    S.camPitch = clamp(S.camPitch - dy * .0052, -1.28, 1.5);
+    S.camYawT -= dx * .0066;
+    S.camPitchT = clamp(S.camPitchT - dy * .0058, -1.28, 1.5);
   }
   camLast = { x: e.clientX, y: e.clientY };
 });
@@ -2178,7 +2178,7 @@ function spawnTitan() {
   const bossScale = [0, 1.85, 2.0, 2.15, 1.45][stage];
   const bossName = ['', '노을 성벽 파괴자', '새벽 강마을 침공자', '황혼 초대형 보스', '별빛 아스트라곤 왕'][stage];
   const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6 * (colossus ? bossScale : 1);
-  const mesh = dragon ? buildAstragonTitan((1.55 + (idx - 9) * .14) * (colossus ? bossScale : 1), idx - 9) : buildTitan(scale, idx % 4);
+  const mesh = dragon ? buildAstragonTitan((2.5 + (idx - 9) * .22) * (colossus ? bossScale : 1), idx - 9) : buildTitan(scale, idx % 4); // .108 비행 몬스터 확대
   const pos = V3(Math.cos(a) * (WORLD + (dragon ? -14 : 46)), dragon ? 20 + (idx - 9) * 6 : 0, Math.sin(a) * (WORLD + (dragon ? -14 : 46))); // .106 벽 밖에서 등장
   mesh.root.position.copy(pos);
   const hp = Math.round((170 + stage * 95 + idx * 16) * (colossus ? [0, 2.6, 3.0, 3.4, 3.2][stage] : 1));
@@ -2257,13 +2257,13 @@ function updateDragon(t, dt, now) {
   const center = playerDist < 190 ? S.pos : V3(0, 0, 0);
   const toC = V3(center.x - t.pos.x, 0, center.z - t.pos.z);
   const distC = Math.max(1, toC.length()); toC.normalize();
-  const orbitR = 62 + (t.idx - 9) * 13;
+  const orbitR = 92 + (t.idx - 9) * 18;
   const tangent = V3(-toC.z * t.orbitDir, 0, toC.x * t.orbitDir);
   const radial = clamp((distC - orbitR) / 40, -1, 1);
   const desired = tangent.multiplyScalar(17 * rage).addScaledVector(toC, radial * 15 * rage);
   t.vel.lerp(desired, 1 - Math.exp(-dt * .85));
   t.pos.addScaledVector(t.vel, dt);
-  const altT = 17 + (t.idx - 9) * 6.5 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
+  const altT = 30 + (t.idx - 9) * 9 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
   t.pos.y += (altT - t.pos.y) * Math.min(1, dt * .8);
   const sp = Math.hypot(t.vel.x, t.vel.z); t.moveSpeed = sp;
   if (sp > 1) {
@@ -2836,7 +2836,7 @@ function updatePlayer(dt) {
   S.pos.y = Math.min(S.pos.y, 165); // 성벽(120m+) 위까지 올라갈 수 있게
 
   { const rrW = Math.hypot(S.pos.x, S.pos.z), onWall = rrW >= WORLD - 17 && rrW < WORLD + 2 && Math.abs(S.pos.y - wallTopY()) < 2.5;
-    if (onWall && !S.onWall) { S.camYaw = Math.atan2(S.pos.x, S.pos.z); S.camPitch = -.28; toast('🧱 성벽 위! 마을이 한눈에 보여요', 2200); vibrate(25); }
+    if (onWall && !S.onWall) { S.camYawT = Math.atan2(S.pos.x, S.pos.z); S.camPitchT = -.28; toast('🧱 성벽 위! 마을이 한눈에 보여요', 2200); vibrate(25); }
     S.onWall = onWall; }
   const speed = Math.hypot(S.vel.x, S.vel.z);
   if (speed > 1.2) S.yaw = Math.atan2(S.vel.x, S.vel.z);
@@ -2948,7 +2948,10 @@ function updatePlayer(dt) {
 
   if (performance.now() < S.barrierUntil && Math.random() < .7) burst(S.pos.clone().add(V3(rand(-1.6, 1.6), rand(.4, 3), rand(-1.6, 1.6))), 0x57b6ff, 2, 2, .45, 1.3);
   selectMark.rotation.z += dt * 1.6;
-  const camDist = (14.5 + clamp(spdSmooth * .14, 0, 8)) * S.camZoom; // v105 빠를수록 카메라가 뒤로 빠져 속도감이 커져요
+  { const k = 1 - Math.exp(-dt * 20); // .108 시선 스무딩(가볍게, 끊기지 않게)
+    let dyaw = (S.camYawT - S.camYaw) % (Math.PI * 2); if (dyaw > Math.PI) dyaw -= Math.PI * 2; if (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    S.camYaw += dyaw * k; S.camPitch += (S.camPitchT - S.camPitch) * k; }
+  const camDist0 = (14.5 + clamp(spdSmooth * .14, 0, 8)) * S.camZoom; // v105 빠를수록 카메라가 뒤로 빠져 속도감이 커져요
   playerMesh.root.visible = !S.fp;
   if (S.fp) {
     const eye = S.pos.clone().add(V3(0, 1.72, 0));
@@ -2963,18 +2966,19 @@ function updatePlayer(dt) {
   // 시선 방향은 모험·마법대결과 동일: 위로 끌면(camPitch↑) 카메라가 낮아지고 보는 곳이 올라가 하늘을 봐요.
   // 예전엔 camPitch↑일 때 카메라가 올라가 시선이 아래로 가는 반대 방향이었어요.
   const camEl = clamp(.49 - (S.camPitch - .18) * .88, -.72, 1.38);
-  const camPos = S.pos.clone().add(V3(
-    Math.sin(S.camYaw) * Math.cos(camEl) * camDist,
-    Math.sin(camEl) * camDist,
-    Math.cos(S.camYaw) * Math.cos(camEl) * camDist,
-  ));
-  camPos.y = Math.max(camPos.y, groundHeight(camPos) + 1.6, S.camPitch > .75 ? S.pos.y - 6 : S.pos.y + 2.2);
-  for (let i = 1; i <= 10; i++) { // 카메라와 캐릭터 사이 지붕이 시야를 막으면 카메라를 들어 올려요
-    const t = i / 10, sample = S.pos.clone().lerp(camPos, t), roofY = groundHeight(sample);
-    if (sample.y < roofY + 1.7) camPos.y += Math.min(20, (roofY + 1.9 - sample.y) / Math.max(t, .22));
-  }
-  if (camera.position.distanceTo(camPos) > 42) camera.position.copy(camPos); // 순간이동·착지 뒤 건물 속을 지나오지 않게
-  else camera.position.lerp(camPos, 1 - Math.pow(.00001, dt));
+  const camDir = V3(Math.sin(S.camYaw) * Math.cos(camEl), Math.sin(camEl), Math.cos(S.camYaw) * Math.cos(camEl));
+  const head = S.pos.clone().add(V3(0, 2.6, 0));
+  // .108 건물 카메라: 들어 올려 튀지 않고, 건물에 닿기 전 거리까지 부드럽게 당겨요(샘플 7개·할당 최소)
+  let pullT = 1;
+  for (let i = 2; i <= 7; i++) { const t = i / 7;
+    const sx = head.x + camDir.x * camDist0 * t, sy = head.y + camDir.y * camDist0 * t, sz = head.z + camDir.z * camDist0 * t;
+    if (sy < groundHeight({ x: sx, y: sy, z: sz }) + 1.5) { pullT = Math.max(.3, (i - 1) / 7); break; } }
+  S.camPull += (pullT - S.camPull) * (1 - Math.exp(-dt * (pullT < S.camPull ? 26 : 7))); // 막히면 빨리 당기고, 풀리면 천천히 복귀
+  const camDist = camDist0 * S.camPull;
+  const camPos = head.clone().addScaledVector(camDir, camDist);
+  camPos.y = Math.max(camPos.y, groundHeight(camPos) + 1.5);
+  if (camera.position.distanceTo(camPos) > 42) camera.position.copy(camPos);
+  else camera.position.lerp(camPos, 1 - Math.exp(-dt * 14)); // 가볍고 부드럽게
   if (S.shake > 0) {
     camera.position.x += rand(-S.shake, S.shake) * .35; camera.position.y += rand(-S.shake, S.shake) * .2;
     S.shake = Math.max(0, S.shake - dt * 4); // v67
@@ -3173,7 +3177,7 @@ function resetGame(stageArg, opts = {}) {
     playing: true, over: false, wave: stage, stage, storyStage: stage, transition: null,
     kills: stage === 4 ? 9 : (stage - 1) * 3, spawnedTotal: stage === 4 ? 9 : (stage - 1) * 3, grabbed: null, eaten: false,
     village: opts.keepVillage ?? S.villageMax, hp: opts.keepHp ?? 100, gas: 100, blade: 100,
-    pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18,
+    pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18, camYawT: Math.PI, camPitchT: .18, camPull: 1,
     ki: 75, kiCombo: 0, domainUsed: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0, linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, wireReelUntil: 0,
     holeAt: 0, holeWarned: false, holeKills: 0, holeSpawned: 0,
   });
