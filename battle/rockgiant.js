@@ -56,6 +56,34 @@ export function createRockGiant(THREE) {
     return { hip, knee };
   }
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
+  /* .106 장갑 판(어깨·가슴·정강이) — 균열 3단계 약점 퍼즐, 새 파일 0 */
+  const armorMat = new THREE.MeshStandardMaterial({ color: 0x5a6068, roughness: .55, metalness: .35, flatShading: true });
+  const armorCrack = new THREE.MeshStandardMaterial({ color: 0x1c0f08, emissive: 0xff5a1a, emissiveIntensity: 0, roughness: .8 });
+  const plates = [];
+  const plate = (parent,x,y,z,sx,sy,sz,rz=0)=>{ const m=chunk(armorMat,sx,sy,sz,x,y,z,rz); parent.add(m);
+    const cr=new THREE.Mesh(new THREE.BoxGeometry(.09,sy*.8,.09),armorCrack); cr.position.set(x,y,z+sz*.42); cr.rotation.z=.5; parent.add(cr);
+    plates.push({m,cr,baseY:y}); return m; };
+  plate(torso,0,1.35,.92,2.5,1.7,.55); plate(aL.sh,-.25,.35,.25,1.7,1.5,1.5); plate(aR.sh,.25,.35,.25,1.7,1.5,1.5);
+  plate(lL.knee,0,-.6,.48,1.05,1.35,.5); plate(lR.knee,0,-.6,.48,1.05,1.35,.5);
+  /* .106 단차 스텝: Foot IK 검증용 3단 돌계단(해석적 높이) */
+  const steps = new THREE.Group(); g.add(steps);
+  [[-4.6,.42],[-1.6,.84],[1.4,1.26],[4.4,.84]].forEach(([x,h])=>{
+    const st=new THREE.Mesh(new THREE.BoxGeometry(3,h,4.6),rock2); st.position.set(x,h/2,0); st.receiveShadow=true; steps.add(st); });
+  const groundAt = x => x<-3.1?.42:x<-0.1?.84:x<2.9?1.26:x<5.9?.84:0;
+  /* .106 피격 수증기: 소프트 스프라이트 풀 12장(캔버스 1장) */
+  const scv=document.createElement('canvas'); scv.width=scv.height=64;
+  { const sg=scv.getContext('2d'); const gr=sg.createRadialGradient(32,32,2,32,32,30);
+    gr.addColorStop(0,'rgba(255,255,255,.95)'); gr.addColorStop(.55,'rgba(235,240,245,.45)'); gr.addColorStop(1,'rgba(235,240,245,0)');
+    sg.fillStyle=gr; sg.fillRect(0,0,64,64); }
+  const steamTex=new THREE.CanvasTexture(scv), steams=[];
+  for(let i=0;i<12;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false}));
+    sp.visible=false; g.add(sp); steams.push({sp,t:9,life:1,vx:0,vy:0}); }
+  let steamN=0;
+  function emitSteam(x,y,z,n=6,power=1){ for(let i=0;i<n;i++){ const s=steams[steamN++%steams.length];
+    s.t=0; s.life=.9+Math.random()*.7; s.sp.visible=true;
+    s.sp.position.set(x+(Math.random()-.5)*.7,y+(Math.random()-.5)*.5,z+.4);
+    s.vx=(Math.random()-.5)*.8; s.vy=1.6+Math.random()*1.4*power; s.sp.scale.setScalar(.8); } }
+  let armorStage=0, pelvisY=0; // 0 멀쩡 1 금 2 깨짐(코어 노출)
   // 발밑 그림자 고리 — 땅에 붙어 높이감을 줘요
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.25, 28),
     new THREE.MeshBasicMaterial({ color: 0x1a140e, transparent: true, opacity: .32, depthWrite: false }));
@@ -65,8 +93,17 @@ export function createRockGiant(THREE) {
   const baseX = 0, baseZ = -14;
   g.position.set(baseX, 0, baseZ);
 
-  function hit(power = 1) { hitV += 5.2 * power; phase = 'hit'; }
-  function tick(t, dt) {
+  function hit(power = 1) {
+    // 약한 타격은 장갑에 튕기고, 강한 타격(풀차징급 power>=1.6)만 균열을 진행시켜요.
+    if (armorStage < 2 && power >= 1.6) { armorStage++; emitSteam(0,3.6,.9,armorStage===2?10:5,armorStage); }
+    else if (armorStage >= 2) emitSteam(0,3.6,.9,8,power);       // 깨진 부위에서만 김
+    else emitSteam(0,3.9,.9,2,.6);                                 // 튕김: 김 조금만
+    armorCrack.emissiveIntensity = armorStage * 1.1;
+    plates.forEach((pl,i)=>{ if(armorStage===2 && i===0){ pl.m.position.y=pl.baseY-1.15; pl.m.rotation.z=.5; } });
+    hitV += 5.2 * power * (armorStage<2?.55:1); phase = 'hit';
+    return armorStage;
+  }
+  function tick(t, dt, aim = null) {
     dt = Math.min(dt || .016, .05);
     const cyc = t % 10;   // 10초 순환: 걷기 → 예고 웅크림 → 내려찍기 → 회복
     let crouch = 0, slam = 0, glow = .7, walkK = 0;
@@ -84,15 +121,31 @@ export function createRockGiant(THREE) {
     g.position.z = baseZ;
     g.rotation.y = walkK ? (Math.cos(t * .42) >= 0 ? Math.PI / 2.6 : -Math.PI / 2.6) : .35;
     const sw = Math.sin(stride) * .52 * walkK, sw2 = Math.sin(stride + Math.PI) * .52 * walkK;
-    lL.hip.rotation.x = sw; lR.hip.rotation.x = sw2;
-    lL.knee.rotation.x = Math.max(0, -Math.cos(stride)) * .75 * walkK + crouch * .55;
-    lR.knee.rotation.x = Math.max(0, Math.cos(stride)) * .75 * walkK + crouch * .55;
+    /* .106 Foot IK: 발 목표(단차 높이+보폭) → two-bone(허벅지1.42/정강이1.32) 코사인 법칙,
+       골반은 낮은 발 쪽으로 보상(클램프+보간), 발 피치는 단차 기울기. */
+    const patrolX = g.position.x;
+    const footIK = (leg, ph, side) => {
+      const lift = Math.max(0, Math.sin(ph)) * .55 * walkK;
+      const fwd = Math.cos(ph) * 1.05 * walkK;              // 발 앞뒤 목표(로컬 z 근사)
+      const gy = groundAt(patrolX + side * .62) + lift;
+      const hipY = 2.1 + pelvisY, dy = Math.max(.7, hipY - gy);
+      const d = Math.min(2.68, Math.hypot(dy, fwd));
+      const L1=1.42, L2=1.32;
+      const kneeA = Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
+      const hipA = Math.atan2(fwd, dy) + Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))));
+      leg.hip.rotation.x = -hipA * walkK + (1-walkK)*(-.12) + crouch*.35;
+      leg.knee.rotation.x = (Math.PI - kneeA) * walkK + crouch * .55;
+      return gy - lift;
+    };
+    const gL = footIK(lL, stride, -1), gR = footIK(lR, stride + Math.PI, 1);
+    const pelvisTarget = -Math.max(0, Math.min(.5, (Math.min(gL,gR)) * .55)) + Math.min(gL,gR)*.35;
+    pelvisY += (pelvisTarget - pelvisY) * Math.min(1, dt*7);
     aL.sh.rotation.x = sw2 * .8 - crouch * 1.15 + slam * 1.5;
     aR.sh.rotation.x = sw * .8 - crouch * 1.3 + slam * 1.65;
     aL.el.rotation.x = -.35 - Math.max(0, sw) * .4 - crouch * .5 + slam * .3;
     aR.el.rotation.x = -.35 - Math.max(0, sw2) * .4 - crouch * .6 + slam * .3;
     aL.sh.rotation.z = .16 + crouch * .22; aR.sh.rotation.z = -.16 - crouch * .22;
-    hips.position.y = 2.35 + Math.abs(Math.cos(stride)) * .14 * walkK - crouch * .62 + slam * .1;
+    hips.position.y = 2.35 + pelvisY + Math.abs(Math.cos(stride)) * .1 * walkK - crouch * .62 + slam * .1;
     torso.rotation.x = crouch * .38 - slam * .22 - hitT * .16;
     torso.rotation.z = Math.sin(stride) * .05 * walkK + hitT * .05;
     const squash = 1 - Math.abs(hitT) * .045 - crouch * .06;
@@ -100,8 +153,24 @@ export function createRockGiant(THREE) {
     crack.emissiveIntensity = glow + Math.abs(hitT) * 1.4;
     coreMat.emissiveIntensity = 1.5 + (glow - .7) * .9 + Math.sin(t * 3.2) * .25;
     const cs = 1 + crouch * .35 + slam * .2; core.scale.setScalar(cs);
+    /* .106 조준 손 IK: 예고 중 오른팔이 목표(플레이어)를 실제로 겨눠요. two-bone 팔꿈치 굽힘. */
+    if (aim && (phase==='telegraph' || phase==='slam')) {
+      const local = g.worldToLocal(aim.clone ? aim.clone() : new THREE.Vector3(aim.x,aim.y,aim.z));
+      const shY = 4.65, dx = local.x - 1.62, dy = local.y - shY, dz = local.z;
+      const dist = Math.max(1.2, Math.hypot(dx,dy,dz));
+      const L1=1.65,L2=1.95,d=Math.min(L1+L2-.08,dist);
+      const elbowA = Math.PI - Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
+      const k = phase==='slam' ? .35 : Math.min(1,crouch*1.4);
+      aR.sh.rotation.x += ((-Math.atan2(dz, -dy) - .4) - aR.sh.rotation.x) * k;
+      aR.sh.rotation.z += ((-.16 - Math.atan2(dx, Math.max(2,dist))*.7) - aR.sh.rotation.z) * k;
+      aR.el.rotation.x += ((-elbowA*.8) - aR.el.rotation.x) * k;
+    }
+    for (const s of steams) { if (s.t > s.life) { s.sp.visible=false; continue; }
+      s.t += dt; const kk = s.t / s.life;
+      s.sp.position.x += s.vx*dt; s.sp.position.y += s.vy*dt; s.vy *= (1-dt*.7);
+      s.sp.scale.setScalar(.8 + kk*2.6); s.sp.material.opacity = .75*(1-kk)*Math.min(1,kk*6); }
     phaseT = cyc;
     return phase;
   }
-  return { group: g, tick, hit, state: () => ({ phase, phaseT, hitT, x: g.position.x, glow: crack.emissiveIntensity }) };
+  return { group: g, tick, hit, groundAt, state: () => ({ phase, phaseT, hitT, x: g.position.x, glow: crack.emissiveIntensity, armorStage, pelvisY:+pelvisY.toFixed(3), steam: steams.filter(s=>s.sp.visible).length }) };
 }

@@ -389,7 +389,7 @@ function setTrack(name) {   // 'field'(준 곡 sky) | 'battle'(준 곡 battle) |
   clearTimeout(MUS.swap);
   if (!name) { if (MUS.el) MUS.el.pause(); return; }
   MUS.swap = setTimeout(() => {
-    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.20.105' : './battle/bgm-sky.js?v=2026.12.20.105').then((m) => {
+    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.20.106' : './battle/bgm-sky.js?v=2026.12.20.106').then((m) => {
       if (MUS.cur !== name) return;
       const bin = atob(m.BGM);
       const bytes = new Uint8Array(bin.length);
@@ -1347,11 +1347,28 @@ function pickTarget(x, z, kind) {
   }
   return best;
 }
+/* .106 모험 거인 구멍: 적이 검은 구멍에서 솟아 나와요(절차 생성, 풀 상한) */
+const advGiantHoles=[];
+function spawnAdvHole(x,z,big=1){ if(typeof world==='undefined'||!world) return;
+  const grp=new THREE.Group(); grp.position.set(x,.06,z);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(2.6*big,36),new THREE.MeshBasicMaterial({color:0x07030f,transparent:true,opacity:.97,side:THREE.DoubleSide,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2; grp.add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.6*big,.16*big,8,40),new THREE.MeshBasicMaterial({color:0xb06bff,transparent:true,opacity:.95,depthWrite:false}));
+  rim.rotation.x=Math.PI/2; rim.position.y=.08; grp.add(rim);
+  for(let i=0;i<7;i++){ const a=i/7*Math.PI*2; const shard=new THREE.Mesh(new THREE.ConeGeometry(.22*big,.9*big,5),new THREE.MeshBasicMaterial({color:i%2?0x8a5cff:0xd6b8ff,transparent:true,opacity:.9,depthWrite:false}));
+    shard.position.set(Math.cos(a)*2.6*big,.35,Math.sin(a)*2.6*big); shard.rotation.z=Math.cos(a)*.5; grp.add(shard); }
+  grp.scale.setScalar(.2); world.add(grp); advGiantHoles.push({grp,t:0,big});
+  if(advGiantHoles.length>10){ const o=advGiantHoles.shift(); world.remove(o.grp); }
+}
+function tickAdvHoles(dt){ for(let i=advGiantHoles.length-1;i>=0;i--){ const h=advGiantHoles[i]; h.t+=dt;
+  const k=h.t<.45?h.t/.45:h.t>1.7?Math.max(0,1-(h.t-1.7)/.5):1;
+  h.grp.scale.setScalar(Math.max(.01,k)); h.grp.rotation.y+=dt*1.8;
+  if(h.t>2.2){ world.remove(h.grp); advGiantHoles.splice(i,1); } } }
 function spawnGiant(kind) {
   if (guestMode()) return;
   const a = rnd(0, Math.PI * 2), x = Math.sin(a) * SPAWN_R, z = Math.cos(a) * SPAWN_R;
   const m = makeMon(kind, x, z, { boss: true }); if (!m) return;
-  mons.push(m); m.kingGate = true; giantRef = m; puff(x, z, 10, 0x9fe07a); glowAt(x, 1, z, 4, 0x9fe07a, .5);
+  mons.push(m); m.kingGate = true; giantRef = m; spawnAdvHole(x,z,2.4); puff(x, z, 10, 0x9fe07a); glowAt(x, 1, z, 4, 0x9fe07a, .5);
   toast('👑 거대 좀비 왕이 나타났어요!'); sfx('boss'); vib('boss');
 }
 // 매 밤 중간에 한 마리: 크기 1.9배, 체력 3배, HP 바 표시 (처치 보상 있음, 새벽 게이트는 아님)
@@ -1361,7 +1378,7 @@ function spawnMidGiant() {
   const m = makeMon(pickKind(), x, z, {}); if (!m) return;
   m.giant = true; m.hp = m.hpMax = Math.round(m.hp * 12);   // 10번 이상 맞아야 쓰러져요
   m.obj.scale.multiplyScalar(1.9); m.shadow.scale.multiplyScalar(1.9);
-  mons.push(m); if (!giantRef || giantRef.dead) giantRef = m;
+  mons.push(m); spawnAdvHole(x,z,1.8); if (!giantRef || giantRef.dead) giantRef = m;
   puff(x, z, 8, 0xffd0a0); toast('🧟 거대한 좀비가 나타났어요! 처치해 주세요.'); vib('boss');
 }
 // 난이도: 적의 공격력을 조금 올려요
@@ -1371,7 +1388,7 @@ function spawnMon(kind, boss) {
   const a = rnd(0, Math.PI * 2), x = Math.sin(a) * SPAWN_R, z = Math.cos(a) * SPAWN_R;
   const m = makeMon(boss ? kind : (kind || pickKind()), x, z, { boss });
   if (!m) return;
-  mons.push(m); puff(x, z, 6, 0xd9f0c0);
+  mons.push(m); spawnAdvHole(x,z,boss?2.2:1); puff(x, z, 6, 0xd9f0c0);
   if (boss) { bossRef = m; $('bossBar').style.display = 'block'; $('bossName').textContent = BOSS[kind].name + ' · ' + G.day + '일차'; sfx('boss'); vib('boss'); if (kind === 'skeleton_king') startBossTheme(m); }
 }
 
@@ -3799,7 +3816,7 @@ function castAdvTen(key) { if(key==='shadow' && !((JSON.parse(localStorage.getIt
 async function toggleAdvVoice() {
   if (!advVoice) {
     try {
-      const mod = await import('./battle/voice.js?v=2026.12.20.105');
+      const mod = await import('./battle/voice.js?v=2026.12.20.106');
       advVoice = mod.createVoice({
         allowedKeys: () => [...new Set([...advSkills().map(s => s.key), ...ADV_TEN, 'barrier', 'domain', 'dash', 'slow'])],
         onSkill: (key, text) => {
@@ -4043,8 +4060,8 @@ async function toggleAdvHands() {
   advHandBusy = true;
   try {
     if (!advHands) {
-      const mod = await import('./battle/gesture.js?v=2026.12.20.105');
-      const ntMod = await import('./battle/notouch.js?v=2026.12.20.105');
+      const mod = await import('./battle/gesture.js?v=2026.12.20.106');
+      const ntMod = await import('./battle/notouch.js?v=2026.12.20.106');
       advNoTouch = ntMod.createNoTouch({
         onMove: m => { advNoTouchMove = m; },
         onShape: shape => advIntents.push({ k:'ntShape', shape }),
@@ -5817,7 +5834,7 @@ function tick(now) {
     const nf = updateCycle(dt);
     flowT -= dt; if (flowT <= 0) { computeFlow(); flowT = .4; }
     netUpdate(dt);
-    mons.slice().forEach(m => updMon(m, dt));
+    tickAdvHoles(dt); mons.slice().forEach(m => updMon(m, dt));
     // 중앙 보석(수정) 방어: 보석 근처 좀비가 보석 HP를 깎음
     if (G.coreHp == null) G.coreHp = 200;
     for (const m of mons) { if (m.dead) continue; if (Math.hypot(m.obj.position.x, m.obj.position.z) < 2.2) { G.coreHp = Math.max(0, G.coreHp - m.d.dmg * dt * .6); coreHit = .25; coreHitFx(); } }
@@ -5988,7 +6005,7 @@ window.addEventListener('pageshow', farmResume);
 })().catch(e => showErr('BOOT: ' + (e.stack || e.message)));
 
 /* ================= 설정 · 업데이트 확인 ================= */
-const APP_VERSION = '2026.12.20.105';
+const APP_VERSION = '2026.12.20.106';
 const UPDATE_URL = 'https://aa7230-max.github.io/pot-game/version.json';
 const APK_URL = 'https://github.com/aa7230-max/pot-game/releases/download/apk-latest/pot-game.apk';
 let updBusy = false;   // 확인 중에 다시 눌러도 요청이 겹치지 않게 해요

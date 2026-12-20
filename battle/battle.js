@@ -6,25 +6,25 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.105';
-import { createVoice } from './voice.js?v=2026.12.20.105';
-import { createVfx } from './vfx.js?v=2026.12.20.105';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.105';
-import { createHands } from './gesture.js?v=2026.12.20.105';
-import { Sfx } from './audio.js?v=2026.12.20.105';
-import { createCompass } from './radar.js?v=2026.12.20.105';
-import { createAtmos } from './atmos.js?v=2026.12.20.105';
-import { createWeaveHands } from './weave.js?v=2026.12.20.105';
-import { createNoTouch } from './notouch.js?v=2026.12.20.105';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.105';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.105';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.105';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.105';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.105';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.105';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.105';
-import { createRockGiant } from './rockgiant.js?v=2026.12.20.105';
-import { createAstragon } from './astragon.js?v=2026.12.20.105'; // 🐉 아스트라곤 소환수 (1대1) // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.106';
+import { createVoice } from './voice.js?v=2026.12.20.106';
+import { createVfx } from './vfx.js?v=2026.12.20.106';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.106';
+import { createHands } from './gesture.js?v=2026.12.20.106';
+import { Sfx } from './audio.js?v=2026.12.20.106';
+import { createCompass } from './radar.js?v=2026.12.20.106';
+import { createAtmos } from './atmos.js?v=2026.12.20.106';
+import { createWeaveHands } from './weave.js?v=2026.12.20.106';
+import { createNoTouch } from './notouch.js?v=2026.12.20.106';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.106';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.106';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.106';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.106';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.106';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.106';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.106';
+import { createRockGiant } from './rockgiant.js?v=2026.12.20.106';
+import { createAstragon } from './astragon.js?v=2026.12.20.106'; // 🐉 아스트라곤 소환수 (1대1) // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -839,7 +839,7 @@ function ensureDom() {
       </div>
       <div class="prow">
         <button id="mb-skin" title="보라 트윈테일·흰 드레스 스킨 켜기/끄기">👧 스킨</button>
-        <button id="mb-reset-bld" title="건물 다시 세우기">🏢 건물 리셋</button><button id="mb-rock-hit" title="암석 거인 더미 피격 스프링 보기">🪨 거인 피격</button>
+        <button id="mb-reset-bld" title="건물 다시 세우기">🏢 건물 리셋</button><button id="mb-rock-hit" title="약한 타격 — 장갑에 튕겨요">🪨 약공격</button><button id="mb-rock-strong" title="풀차징급 타격 — 장갑 균열·수증기">💥 풀차징 타격</button>
         <button id="mb-book-btn">🔟 스킬 10</button>
       </div>
     </div>
@@ -2701,7 +2701,8 @@ function wirePractice() {
   el('mb-domain-ult')?.addEventListener('click', () => castDomainUlt('button'));
   el('mb-skin')?.addEventListener('click', toggleSkin);
   el('mb-reset-bld')?.addEventListener('click', resetPracticeBuildings);
-  el('mb-rock-hit')?.addEventListener('click', () => { if (B.rock) { B.rock.hit(1); toast('🪨 암석 거인 피격 — 뒤로 젖혀졌다 스프링으로 돌아와요', 1300); buzz(HAPTIC.tap); } });
+  el('mb-rock-hit')?.addEventListener('click', () => { if (B.rock) { const st=B.rock.hit(1); toast(st<2?'🛡️ 장갑에 튕겼어요 — 풀차징으로 쳐야 균열이 가요':'💨 깨진 부위에서 수증기가 새요', 1400); buzz(HAPTIC.tap); } });
+  el('mb-rock-strong')?.addEventListener('click', () => { if (B.rock) { const st=B.rock.hit(2); toast(st===1?'⚡ 장갑에 금이 갔어요! 한 번 더 풀차징':st===2?'💥 장갑 파괴! 코어 노출+수증기':'💨 수증기가 솟아요', 1500); buzz(HAPTIC.tap); } });
   el('mb-book-btn')?.addEventListener('click', openBook);
   el('mb-book-close')?.addEventListener('click', () => el('mb-book')?.classList.add('hidden'));
   // 📋 음성 명령 목록 — 번호+이름 같이 보고, 눌러서 바로 발동도 돼요
@@ -6508,7 +6509,7 @@ function step(dt) {
   E.face = lerpAngle(E.face, eFace, Math.min(1, dt * (E.seen === false ? 3 : 6)));
   B.bot.rotation.y = E.face + (E.spinA || 0);
   if (B.demon) { B.bot.visible=false; safe('demon',()=>B.demon.tick(performance.now()/1000, dt, E, P.pos)); }
-  if (B.rock) safe('rock',()=>B.rock.tick(performance.now()/1000, dt));
+  if (B.rock) safe('rock',()=>B.rock.tick(performance.now()/1000, dt, P.pos)); // .106 조준 손 IK 목표=플레이어
   if (B.astragon) safe('astragon', () => tickAstragon(dt));
   if (B.foeParts) { const _t = performance.now() / 1000; B.foeParts.sun.rotation.z = _t * 0.35; B.foeParts.runes.rotation.z = -_t * 0.8; B.foeParts.orb.position.y = 1.74 + Math.sin(_t * 2.4) * 0.06; }
   if (E.hitT > 0) { E.hitT -= dt; B.bot.rotation.z = 0.16 + clamp(-E.kv.x * 0.02, -0.2, 0.2); B.bot.rotation.x = clamp((E.kvY || 0) * 0.05, -0.5, 0.5); }
