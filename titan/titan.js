@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.95';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.95';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.95';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.95';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.95';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.95';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.95';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.95';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.95';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.95';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.95';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.96';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.96';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.96';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.96';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.96';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.96';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.96';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.96';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.96';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.96';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.96';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -556,11 +556,11 @@ let _skinTex = null;
 function titanSkinTex() {   // v93 거인 피부: 얼룩·핏줄·잔주름 (캔버스 1장 공유, 파일 0)
   if (_skinTex) return _skinTex;
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const g = cv.getContext('2d'); g.fillStyle = '#c9a184'; g.fillRect(0, 0, 256, 256);
+  const g = cv.getContext('2d'); g.fillStyle = '#57463e'; // v95 검은 바위 거인: 어두운 암석 바탕 g.fillRect(0, 0, 256, 256);
   let sd = 987654; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
   for (let i = 0; i < 1100; i++) { g.fillStyle = `rgba(${120 + rnd() * 90 | 0},${70 + rnd() * 55 | 0},${45 + rnd() * 40 | 0},${.06 + rnd() * .13})`;
     g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 3 + rnd() * 20, 2 + rnd() * 9, rnd() * 3, 0, 7); g.fill(); }
-  for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(122,44,38,${.18 + rnd() * .3})`; g.lineWidth = .8 + rnd() * 1.8;
+  for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(255,${90 + rnd() * 70 | 0},24,${.35 + rnd() * .45})`; // v95 용암 균열 g.lineWidth = .8 + rnd() * 1.8;
     g.beginPath(); let x = rnd() * 256, y = rnd() * 256; g.moveTo(x, y);
     for (let k = 0; k < 5; k++) { x += (rnd() - .5) * 46; y += (rnd() - .3) * 34; g.lineTo(x, y); } g.stroke(); }   // 핏줄
   for (let i = 0; i < 130; i++) { g.strokeStyle = `rgba(90,58,40,${.10 + rnd() * .16})`; g.lineWidth = 1;
@@ -570,7 +570,7 @@ function titanSkinTex() {   // v93 거인 피부: 얼룩·핏줄·잔주름 (캔
 }
 function buildTitan(scale = 1, kind = 0) {
   const root = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ map: titanSkinTex(), color: [0xc98a68, 0xb97a5c, 0xd09a72, 0xa08a72][kind % 4], roughness: .96 }); // v93 얼룩·핏줄 피부 질감
+  const skin = new THREE.MeshStandardMaterial({ map: titanSkinTex(), color: [0xb9a294, 0xa58d7e, 0xc2aa96, 0x94867c][kind % 4], roughness: .96 }); // v93 얼룩·핏줄 피부 질감
   const dark = mat(0x4a3428, 1);
   const H = 17 * scale;
   const hips = new THREE.Mesh(new THREE.SphereGeometry(2.5 * scale, 20, 14), skin); hips.scale.set(1.08, .92, .82); hips.position.y = H * .48; root.add(hips);
@@ -602,6 +602,21 @@ function buildTitan(scale = 1, kind = 0) {
   }
   const hair = new THREE.Mesh(new THREE.SphereGeometry(1.92 * scale, 14, 8, 0, Math.PI * 2, 0, Math.PI * .48), dark);
   hair.position.y = .28 * scale; head.add(hair);
+  // v95 태양 머리: 머리 뒤 불타는 태양 원반+광선 (릴스 보스 원리만 재해석, 원본 에셋 없음)
+  const sun = new THREE.Group(); sun.position.set(0, .35 * scale, -.85 * scale); head.add(sun);
+  const sunCore = new THREE.Mesh(new THREE.CircleGeometry(2.35 * scale, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffb52e, transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false }));
+  sun.add(sunCore);
+  const sunInner = new THREE.Mesh(new THREE.CircleGeometry(1.55 * scale, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false }));
+  sunInner.position.z = .04 * scale; sun.add(sunInner);
+  const sunRays = new THREE.Group(); sun.add(sunRays);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(.30 * scale, (i % 2 ? 1.5 : 2.2) * scale, 5), flat(i % 2 ? 0xff7a1a : 0xffc83a));
+    ray.position.set(Math.cos(a) * 2.95 * scale, Math.sin(a) * 2.95 * scale, -.05 * scale);
+    ray.rotation.z = a - Math.PI / 2; sunRays.add(ray);
+  }
   const nape = new THREE.Mesh(new THREE.SphereGeometry(1.15 * scale, 18, 12),   // v93 둥근 목덜미 약점
     new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: .92 }));
   nape.scale.set(1.05, .55, .35);
@@ -664,22 +679,28 @@ function buildTitan(scale = 1, kind = 0) {
     bicep.scale.set(.9, 1.5, .9); bicep.position.y = -2.2 * scale; arm.add(bicep);
     upper.position.y = -3.1 * scale; upper.castShadow = !isPad; arm.add(upper);
     const elbow = new THREE.Group(); elbow.position.y = -6.0 * scale; arm.add(elbow); limbs.elbows.push(elbow);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(1.05 * scale, 18, 14), skin);
-    hand.position.y = -.4 * scale; hand.scale.set(1, 1.25, 1); elbow.add(hand);
+    const fore = capsuleMesh(.62 * scale, 3.4 * scale, skin); fore.position.y = -1.9 * scale; fore.castShadow = !isPad; elbow.add(fore); // v95 팔꿈치 아래 팔뚝 관절
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(1.22 * scale, 18, 14), skin);
+    hand.position.y = -4.15 * scale; hand.scale.set(1.08, 1.18, 1.08); elbow.add(hand); // v95 바위 주먹
+    for (let f = 0; f < 4; f++) { const knuckle = new THREE.Mesh(new THREE.SphereGeometry(.34 * scale, 10, 8), skin);
+      knuckle.position.set((-0.66 + f * .44) * scale, -4.95 * scale, .55 * scale); elbow.add(knuckle); }
     for (let f = 0; f < 4; f++) { const claw = new THREE.Mesh(new THREE.ConeGeometry(.17 * scale, 1.85 * scale, 6), mat(0xe8dcc4, .6));
-      claw.position.set((-0.55 + f * .37) * scale, -2.05 * scale, .25 * scale); claw.rotation.x = Math.PI; elbow.add(claw); }
+      claw.position.set((-0.55 + f * .37) * scale, -5.85 * scale, .25 * scale); claw.rotation.x = Math.PI; elbow.add(claw); }
     arm.rotation.z = side * .16; limbs.arms.push(arm);
 
     const leg = new THREE.Group(); leg.position.set(side * 1.35 * scale, H * .48, 0); root.add(leg);
-    const thigh = capsuleMesh(.92 * scale, 4.7 * scale, skin);
+    const thigh = capsuleMesh(.92 * scale, 2.9 * scale, skin);
     const quad = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 16, 12), skin);
-    quad.scale.set(.92, 1.55, .92); quad.position.y = -2.6 * scale; leg.add(quad);
-    thigh.position.y = -3.4 * scale; thigh.castShadow = !isPad; leg.add(thigh);
-    const knee = new THREE.Group(); knee.position.y = -6.6 * scale; leg.add(knee); limbs.knees.push(knee);
+    quad.scale.set(.92, 1.55, .92); quad.position.y = -1.9 * scale; leg.add(quad);
+    thigh.position.y = -2.35 * scale; thigh.castShadow = !isPad; leg.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -4.35 * scale; // v95 허벅지/정강이 비율 재배분(발이 땅에 닿게) leg.add(knee); limbs.knees.push(knee);
+    const shin = capsuleMesh(.68 * scale, 3.6 * scale, skin); shin.position.y = -1.65 * scale; shin.castShadow = !isPad; knee.add(shin); // v95 무릎 아래 정강이 관절
+    const calf = new THREE.Mesh(new THREE.SphereGeometry(.82 * scale, 14, 10), skin);
+    calf.scale.set(.9, 1.45, .9); calf.position.set(0, -1.05 * scale, -.35 * scale); knee.add(calf);
     const foot = new THREE.Mesh(new THREE.SphereGeometry(1.05 * scale, 16, 12), skin);   // v93 각진 발 → 둥근 발+발가락
-    foot.scale.set(.72, .38, 1.35); foot.position.set(0, -.55 * scale, .7 * scale); knee.add(foot);
+    foot.scale.set(.72, .38, 1.35); foot.position.set(0, -3.45 * scale, .7 * scale); knee.add(foot);
     for (let f = 0; f < 4; f++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(.24 * scale, 10, 8), skin);
-      toe.scale.set(1, .7, 1.3); toe.position.set((-0.48 + f * .32) * scale, -.72 * scale, 2.0 * scale); knee.add(toe); }
+      toe.scale.set(1, .7, 1.3); toe.position.set((-0.48 + f * .32) * scale, -3.62 * scale, 2.0 * scale); knee.add(toe); }
     limbs.legs.push(leg);
   }
   if (kind % 4 === 3) { // 네 팔 거인: 작은 팔 한 쌍이 더 달려요
@@ -713,7 +734,7 @@ function buildTitan(scale = 1, kind = 0) {
     h.position.set(i * .85 * scale, 0, 0); h.rotation.z = .6; hatch.add(h);
   }
   scene.add(root);
-  return { root, head, nape, napeRing, limbs, scale, height: H, hpBar, hpFill, jaw, torso, variant };
+  return { root, head, nape, napeRing, limbs, scale, height: H, hpBar, hpFill, jaw, torso, variant, sun, sunRays };
 }
 
 /* ---------- 상태 ---------- */
@@ -1938,7 +1959,8 @@ function updateTitans(dt, now) {
         t.state = 'crouch'; t.stateAt = now; toast('👹 거인이 웅크렸어요 — 점프해 덤벼듭니다!', 1300); vibrate(40);
       }
       const burstRun = .82 + Math.max(0, Math.sin(now * .00045 + t.seed * 3.1)) * .48;   // 계속 같은 속도가 아니라 몰아 달렸다 숨 고르기
-      const target = playerDist > 8.5 * t.mesh.scale ? t.speed * (playerDist < 36 ? 3.05 : 2.25) * burstRun : 0;
+      const rage = 1 + (1 - clamp(t.hp / t.maxHp, 0, 1)) * .55; // v95 체력 줄수록 빨라짐
+      const target = playerDist > 8.5 * t.mesh.scale ? t.speed * (playerDist < 36 ? 3.05 : 2.25) * burstRun * rage : 0;
       moveSpeed = titanSteer(t, dir, target, dt, now, playerDist < 36 ? 1.7 : 1.15);
       if (playerDist < 7.2 * t.mesh.scale && S.pos.y < t.mesh.height * .8 && now - t.attackAt > 2600) { t.attackAt = now; grabPlayer(t, now); }
     } else {
@@ -2004,6 +2026,9 @@ function updateTitans(dt, now) {
     t.mesh.head.rotation.x = -t.headPitch + Math.sin(t.gait * 2) * .035 * stride;
     t.mesh.head.rotation.z = Math.sin(t.gait * .55) * .07 + Math.sin(now * .09) * .14 * Math.max(0, 1 - (now - (t.lineHitAt || 0)) / 420);
     t.mesh.napeRing.scale.setScalar(1 + Math.sin(now * .008) * .12);
+    if (t.mesh.sun) { const hurt = 1 - clamp(t.hp / t.maxHp, 0, 1); // v95 태양 머리 회전·맥동, 다칠수록 격렬
+      t.mesh.sunRays.rotation.z = now * (.00022 + hurt * .00055) * (t.aggro ? 1.7 : 1);
+      t.mesh.sun.scale.setScalar(1 + Math.sin(now * .004 + t.seed) * .045 + hurt * .16); }
     if (t.mode === 'climb') {
       t.mesh.limbs.arms.forEach((arm, ai) => { arm.rotation.x = -2.9 + (ai % 2 ? 1 : -1) * Math.sin(t.gait * 1.7) * .85; const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = -.7 + Math.max(0, Math.sin(t.gait * 1.7 + ai * Math.PI)) * .8; });
       t.mesh.limbs.legs.forEach((leg, li) => { leg.rotation.x = (li ? 1 : -1) * Math.sin(t.gait * 1.7) * .9; const k = t.mesh.limbs.knees[li]; if (k) k.rotation.x = .8 + Math.max(0, Math.cos(t.gait * 1.7 + li * Math.PI)) * .7; });
@@ -2019,8 +2044,12 @@ function updateTitans(dt, now) {
       t.mesh.limbs.arms.forEach((arm, ai) => { arm.rotation.x = -2.2 + (ai % 2 ? -1 : 1) * Math.sin(now * .007 + ai) * .42; const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = -.55 + Math.sin(now * .009 + ai * 2) * .3; });
     }
     // 발 디딜 때 먼지(보폭에 맞춰)
-    if (t.mode !== 'climb' && t.state !== 'jump' && spd > 4 && Math.sin(t.gait) > .96 && Math.random() < .8)
-      burst(t.pos.clone().add(V3(rand(-2, 2), .35, rand(-2, 2))), 0xd8c8ae, 4, 4.5, .55, 1.5);
+    const stepSin = Math.sin(t.gait);
+    if (t.mode !== 'climb' && t.state !== 'jump' && spd > 4 && stepSin > .96 && (t.prevStepSin || 0) <= .96) { // v95 발 디딤 순간 먼지+근처 흔들림
+      burst(t.pos.clone().add(V3(rand(-2, 2), .35, rand(-2, 2))), 0xcbb59a, 9, 6.5, .7, 1.8);
+      if (playerDist < 55) S.shake = Math.max(S.shake, .22 * t.mesh.scale);
+    }
+    t.prevStepSin = stepSin;
 
     if (t.mesh.hpBar.visible) {
       if (now > (t.hpBarUntil || 0)) t.mesh.hpBar.visible = false;
