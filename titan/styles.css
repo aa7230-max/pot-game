@@ -172,3 +172,23 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #skillDock button.domain-skill.ready{box-shadow:0 0 0 3px rgba(255,45,74,.55),0 0 18px rgba(255,45,74,.85)}
 @media (max-width:760px){#leftActs{grid-template-columns:repeat(2,48px);bottom:calc(208px + env(safe-area-inset-bottom))}#leftActs button,#leftActs #voiceBtn,#leftActs #handBtn{height:48px}}
 @media (max-height:560px){#leftActs{bottom:calc(176px + env(safe-area-inset-bottom))}}
+
+/* v99 아래 스킬 드래그 이동 · 방향키+오른쪽 버튼 동시 · 오른쪽 버튼 엄지 편한 안쪽 배치 */
+#actions{--ab:64px;right:calc(30px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,var(--ab));gap:10px}
+#actions button{width:var(--ab);height:var(--ab);font-size:25px}
+#actions button span{font-size:11px}
+#actions .slash{width:var(--ab);height:var(--ab);font-size:29px}
+#skillDock{left:50%;right:auto;transform:translateX(-50%);width:min(760px,calc(100vw - 24px));bottom:calc(10px + env(safe-area-inset-bottom));touch-action:none;cursor:grab;overscroll-behavior-x:contain;scroll-behavior:auto}
+#skillDock.dragging{cursor:grabbing}
+#skillDock button{touch-action:none}
+#joy,#actions,#actions button,#leftActs button{touch-action:none}
+@media (max-width:760px){
+  #actions{--ab:60px;right:calc(24px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));gap:9px}
+  #actions button{font-size:23px}
+  #actions .slash{font-size:27px}
+  #skillDock{left:50%;right:auto;width:calc(100vw - 20px);bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media (max-height:560px){
+  #actions{--ab:56px;right:calc(22px + env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));gap:8px}
+  #skillDock{width:calc(100vw - 16px)}
+}

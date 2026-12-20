@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.98';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.98';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.98';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.98';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.98';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.98';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.98';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.98';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.98';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.98';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.98';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.99';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.99';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.99';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.99';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.99';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.99';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.99';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.99';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.99';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.99';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.99';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -994,10 +994,11 @@ function setJoy(e) {
   S.joy.x = x; S.joy.y = y;
   knob.style.transform = `translate(${x * 34}px,${y * 34}px)`;
 }
-joyEl.addEventListener('pointerdown', (e) => { joyPointer = e.pointerId; joyEl.setPointerCapture(e.pointerId); setJoy(e); e.preventDefault(); });
-joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointer) setJoy(e); });
-const joyEnd = (e) => { if (e.pointerId !== joyPointer) return; joyPointer = null; S.joy.x = S.joy.y = 0; knob.style.transform = ''; };
-joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+// v99 방향키(조이스틱)는 자기 포인터만 잡아요. 다른 손가락의 오른쪽 버튼·스킬 입력과 동시에 쓸 수 있어요.
+joyEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); joyPointer = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (_) {} setJoy(e); });
+joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointer) { e.preventDefault(); e.stopPropagation(); setJoy(e); } });
+const joyEnd = (e) => { if (e.pointerId !== joyPointer) return; e.stopPropagation(); joyPointer = null; S.joy.x = S.joy.y = 0; knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd); joyEl.addEventListener('lostpointercapture', joyEnd);
 
 let camPointer = null, camLast = null, camStart = null;
 const titanAimRet = { x: 0, y: 0, tx: 0, ty: 0 };   // v77 오른손 스나이프 십자선
@@ -1061,7 +1062,7 @@ function startWireReel() {
   return true;
 }
 { const wb = $('wireBtn'); let wp = null;
-  wb.addEventListener('pointerdown', (e) => { e.preventDefault();
+  wb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); wb.classList.add('held');
     const reeling = performance.now() < (S.wireReelUntil || 0);
     wp = { pid: e.pointerId, x: e.clientX, y: e.clientY, boosted: false, released: false };
     try { wb.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1072,16 +1073,24 @@ function startWireReel() {
     const dx = e.clientX - wp.x, dy = e.clientY - wp.y, d = Math.hypot(dx, dy);
     wb.style.transform = `translate(${Math.max(-16, Math.min(16, dx * .35))}px,${Math.max(-16, Math.min(16, dy * .35))}px)`;
     if (S.wire && !wp.boosted && !wp.released && d > 34) { wp.boosted = true; startWireReel(); } });
-  const wEnd = (e) => { if (!wp || wp.pid !== e.pointerId) return; wp = null; wb.style.transform = ''; };
+  const wEnd = (e) => { if (!wp || wp.pid !== e.pointerId) return; e.stopPropagation(); wp = null; wb.style.transform = ''; wb.classList.remove('held'); };
   wb.addEventListener('pointerup', wEnd); wb.addEventListener('pointercancel', wEnd);
 }
-$('slashBtn').addEventListener('click', slash);
-$('dashBtn').addEventListener('click', dash);
+// v99 오른쪽 버튼은 click(뗄 때)이 아니라 누르는 순간 발동해요. 방향키를 움직이는 중 다른 손가락으로 눌러도 바로 나가고, 손가락이 조금 미끄러져도 취소되지 않아요.
+function bindActionButton(id, fn) {
+  const el = $(id); if (!el) return;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('held'); fn(); });
+  const end = (e) => { e.stopPropagation(); el.classList.remove('held'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.detail === 0) fn(); }); // 키보드 Enter/Space만 click으로
+}
+bindActionButton('slashBtn', slash);
+bindActionButton('dashBtn', dash);
 let jumpBufferUntil = 0;
 function playerJump(){ if(!S.running||S.over) return; jumpBufferUntil = performance.now() + 220;
   const gy=groundHeight(S.pos);
   if(S.pos.y<=gy+1.25 && S.vel.y<=2.5 && !S.wire && !S.flyTarget){ jumpBufferUntil=0; S.pos.y=Math.max(S.pos.y,gy); S.vel.y=15.5; vibrate(18); burst(S.pos.clone().add(V3(0,.2,0)),0xffffff,12,3,.4,1.2);} }
-$('slowBtn')?.addEventListener('click', () => toggleSlow());
+bindActionButton('slowBtn', () => toggleSlow());
 $('tapFlyBtn').addEventListener('click', () => setTapMode('fly'));
 $('tapLinkBtn').addEventListener('click', () => setTapMode('link'));
 /* 🔍 상단 줌 + 👁 1인칭 */
@@ -1444,6 +1453,41 @@ function stepTitanCharge(dt) {
 }
 function buildSkillDock() {
   const dock = $('skillDock');
+  // v99 아래 스킬 칸 좌우 드래그 이동. 전역 touchmove 차단 때문에 네이티브 스크롤이 막혀 있어 포인터로 직접 굴려요.
+  // 가로로 끌면 스킬 목록이 따라오고(관성 포함), 끌고 뗀 뒤의 click은 막아 스킬 오발을 방지해요.
+  // 세로 드래그는 차징 스킬(1·2번) 조준으로 그대로 둬요. 방향키를 잡은 다른 손가락과도 동시에 돼요.
+  { let drag = null, suppressClickUntil = 0, momentum = 0;
+    dock.addEventListener('pointerdown', (e) => {
+      cancelAnimationFrame(momentum);
+      drag = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, left0: dock.scrollLeft, moved: false, lastX: e.clientX, lastT: performance.now(), vel: 0 };
+    });
+    dock.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        drag.moved = true; dock.classList.add('dragging');
+        if (titanChg && titanChg.src === 'button' && titanChg.pid === e.pointerId) cancelTitanCharge(); // 가로 드래그는 스크롤, 차징 발사 취소
+      }
+      if (!drag.moved) return;
+      e.preventDefault(); e.stopPropagation();
+      dock.scrollLeft = drag.left0 - dx;
+      const now = performance.now(), dt = Math.max(1, now - drag.lastT);
+      drag.vel = (drag.lastX - e.clientX) / dt; drag.lastX = e.clientX; drag.lastT = now;
+    });
+    const dragEnd = (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const wasMoved = drag.moved, vel = drag.vel; drag = null; dock.classList.remove('dragging');
+      if (!wasMoved) return;
+      e.preventDefault(); e.stopPropagation();
+      suppressClickUntil = performance.now() + 350;
+      let v = Math.max(-2.4, Math.min(2.4, vel)) * 16; // px/frame 관성
+      const glide = () => { if (Math.abs(v) < .35) return; dock.scrollLeft += v; v *= .92; momentum = requestAnimationFrame(glide); };
+      if (Math.abs(v) >= .35) momentum = requestAnimationFrame(glide);
+    };
+    dock.addEventListener('pointerup', dragEnd); dock.addEventListener('pointercancel', dragEnd);
+    dock.addEventListener('click', (e) => { if (performance.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
+    dock.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0); if (d) { e.preventDefault(); dock.scrollLeft += d; } }, { passive: false });
+  }
   for (const sk of TEN_SKILLS) {
     const b = document.createElement('button');
     b.innerHTML = `${sk.em}<small>${sk.key === 'barrier' ? '결계' : sk.n + ' ' + (sk.krShort || sk.kr)}</small>`;
