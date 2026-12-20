@@ -1,5 +1,6 @@
-import { mergedBoxEdges, inkTone, blendHex } from './harmony.js?v=2026.12.19.91';
-import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.19.91';
+import { mergedBoxEdges, inkTone, blendHex } from './harmony.js?v=2026.12.20.92';
+import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.92';
+import { buildScene3D } from './scene3d.js?v=2026.12.20.92'; // 🏛️ 3D 파이프라인 원리 흡수(유적·수정·깃발 체인·깊이 배경)
 /* ⚔️ 1:1 마법 배틀 — 투기장 v2 (소드 월드 village.js · arena.js의 '부서지는 블록 건물'을 흡수한 판)
    ────────────────────────────────────────────────────────────────────────
    · 소드 월드처럼 집·풍차·망루·성벽·결계석을 **블록 하나하나**(InstancedMesh)로 쌓아요.
@@ -684,6 +685,8 @@ export function buildArena(THREE, opts = {}) {
   }
   group.add(sun);
   group.add(sun.target);
+  const scene3d = buildScene3D(THREE, { lite, ring: opts.sky ? 80 : 92, crystalR: 50, flagR: ARENA_R + 6 });
+  group.add(scene3d.group);
 
   /* ══════════════ 블록 건물 (소드 월드 방식) ══════════════ */
   const blocks = [];
@@ -1582,6 +1585,7 @@ export function buildArena(THREE, opts = {}) {
     for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 160) c.position.x = -160; }
     flagT += dt;
     for (const f of flags) f.rotation.y = Math.sin(flagT * 2.2 + f.userData.ph) * 0.35;
+    scene3d.update(dt);
     for (const c of craters) c.t += dt;
     for (const c of scorches) c.t += dt;
     stepCollapse(dt);
