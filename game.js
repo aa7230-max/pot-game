@@ -389,7 +389,7 @@ function setTrack(name) {   // 'field'(준 곡 sky) | 'battle'(준 곡 battle) |
   clearTimeout(MUS.swap);
   if (!name) { if (MUS.el) MUS.el.pause(); return; }
   MUS.swap = setTimeout(() => {
-    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.20.101' : './battle/bgm-sky.js?v=2026.12.20.101').then((m) => {
+    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.20.102' : './battle/bgm-sky.js?v=2026.12.20.102').then((m) => {
       if (MUS.cur !== name) return;
       const bin = atob(m.BGM);
       const bytes = new Uint8Array(bin.length);
@@ -3799,7 +3799,7 @@ function castAdvTen(key) { if(key==='shadow' && !((JSON.parse(localStorage.getIt
 async function toggleAdvVoice() {
   if (!advVoice) {
     try {
-      const mod = await import('./battle/voice.js?v=2026.12.20.101');
+      const mod = await import('./battle/voice.js?v=2026.12.20.102');
       advVoice = mod.createVoice({
         allowedKeys: () => [...new Set([...advSkills().map(s => s.key), ...ADV_TEN, 'barrier', 'domain', 'dash', 'slow'])],
         onSkill: (key, text) => {
@@ -4043,8 +4043,8 @@ async function toggleAdvHands() {
   advHandBusy = true;
   try {
     if (!advHands) {
-      const mod = await import('./battle/gesture.js?v=2026.12.20.101');
-      const ntMod = await import('./battle/notouch.js?v=2026.12.20.101');
+      const mod = await import('./battle/gesture.js?v=2026.12.20.102');
+      const ntMod = await import('./battle/notouch.js?v=2026.12.20.102');
       advNoTouch = ntMod.createNoTouch({
         onMove: m => { advNoTouchMove = m; },
         onShape: shape => advIntents.push({ k:'ntShape', shape }),
@@ -5988,7 +5988,7 @@ window.addEventListener('pageshow', farmResume);
 })().catch(e => showErr('BOOT: ' + (e.stack || e.message)));
 
 /* ================= 설정 · 업데이트 확인 ================= */
-const APP_VERSION = '2026.12.20.101';
+const APP_VERSION = '2026.12.20.102';
 const UPDATE_URL = 'https://aa7230-max.github.io/pot-game/version.json';
 const APK_URL = 'https://github.com/aa7230-max/pot-game/releases/download/apk-latest/pot-game.apk';
 let updBusy = false;   // 확인 중에 다시 눌러도 요청이 겹치지 않게 해요

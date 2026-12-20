@@ -198,3 +198,10 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #titanXh.wire::before{height:42px;top:-9px}
 #titanXh.wire::after{width:42px;left:-9px}
 #titanXh.lock{transform-origin:center}
+
+/* v102 영점 정확 조준: 거인에 붙으면 중심점까지 빨강 + 차징 중 또렷하게 */
+#titanXh.lock{border-color:#ff1e1e;border-width:3px;background:radial-gradient(circle,#ff1e1e 0 3px,transparent 4.5px);box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 0 16px rgba(255,30,30,.95)}
+#titanXh.lock::before,#titanXh.lock::after{background:#ff1e1e}
+#titanXh.charging{box-shadow:0 0 0 1.5px rgba(0,0,0,.4),0 0 10px rgba(255,210,122,.8)}
+#titanXh.charging.lock{box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 0 20px rgba(255,30,30,1)}
+#skillDock button.charging{filter:brightness(1.35);box-shadow:0 0 0 2px #ffd27a,0 0 14px rgba(255,170,60,.8)}

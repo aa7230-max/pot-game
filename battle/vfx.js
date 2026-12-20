@@ -8,8 +8,8 @@
      품질(quality) 0=폰 경량 / 1=보통 — 입자 수·동적 조명을 줄여요. 동시에 켜지는 점광원은 최대 3개.
    three는 팜월드가 이미 불러 둔 전역 THREE(r128)를 써요. */
 
-import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.20.101';
-import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.101';
+import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.20.102';
+import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.20.102';
 
 let glowTex = null;
 function getGlow(THREE) {
@@ -1420,7 +1420,7 @@ export function createVfx(THREE, scene, opts = {}) {
     }
     if (lv >= 0.999 && !chFull) { chFull = true; burst(hand, 0xffffff, 10, 0.6); ring(o.from, col, 3.2, 0.35); }
     // 구체: 손 앞에 떠서 단계적으로 커져요 (delta-time 보간이라 프레임이 흔들려도 부드러워요)
-    if (o.key === 'fire' || o.key === 'frost') {
+    if (o.key) { // v102 전 스킬 차징 구체(불꽃·얼음은 전용 모양, 나머지는 스킬 색 구체)
       const fire = o.key === 'fire';
       chLv += (lv - chLv) * Math.min(1, dt * 9);
       const e = chLv * chLv * (3 - 2 * chLv);
@@ -1432,20 +1432,20 @@ export function createVfx(THREE, scene, opts = {}) {
       orb.position.copy(hand).addScaledVector(dirv, 0.75 + 0.35 * e + fpK * 0.85);
       orb.position.y += 0.22 - fpK * 0.16 + Math.sin(chT * 6) * 0.05 + (fire ? 0 : 0.08);
       orbCore.scale.setScalar(R * (fire ? 0.34 + 0.3 * e : 0.16 + 0.34 * e) * (1 + 0.07 * Math.sin(chT * (10 + 14 * e))));   // 빚기 단계 완성
-      orbCore.material.color.setHex(fire ? 0xffa63e : 0x9fdcff);
+      orbCore.material.color.setHex(fire ? 0xffa63e : o.key === 'frost' ? 0x9fdcff : col);
       orbWire.scale.setScalar(R * 1.12);
       orbWire.rotation.y += dt * (1.6 + 4.5 * e); orbWire.rotation.x += dt * (0.9 + 2.4 * e);
-      orbWire.material.color.setHex(fire ? 0xff7a2a : 0x7fd0ff);
+      orbWire.material.color.setHex(fire ? 0xff7a2a : o.key === 'frost' ? 0x7fd0ff : col);
       orbWire.material.opacity = 0.35 + 0.4 * e;
       orbShell.scale.setScalar(R * (fire ? 3.4 : 2.7) * (1 - 0.55 * fpK));
-      orbShell.material.color.setHex(fire ? 0xff6a1a : 0x9fe4ff);
+      orbShell.material.color.setHex(fire ? 0xff6a1a : o.key === 'frost' ? 0x9fe4ff : col);
       orbShell.material.opacity = (fire ? 0.62 + 0.3 * e : 0.4 + 0.35 * e) * (1 - 0.45 * fpK);
       orbRingA.scale.setScalar(R * (fire ? 0.8 + 0.25 * e : 1.55 - 0.55 * e)); orbRingB.scale.setScalar(R * (fire ? 0.62 + 0.2 * e : 1.25 - 0.4 * e));   // ❄️ 고리→결정
       orbRingA.rotation.x += dt * (2.2 + 5 * e); orbRingA.rotation.y -= dt * (1.4 + 3 * e);
       orbRingB.rotation.x -= dt * (1.8 + 4 * e); orbRingB.rotation.z += dt * (2.6 + 5 * e);
-      orbRingA.material.color.setHex(fire ? 0xffd27a : 0xbfeaff);
+      orbRingA.material.color.setHex(fire ? 0xffd27a : o.key === 'frost' ? 0xbfeaff : 0xffffff);
       orbOrbit.rotation.z += dt * (3 + 8 * e); orbOrbit.rotation.x = 0.5;
-      orbShardMat.color.setHex(fire ? 0xe8480c : 0xe8f9ff);
+      orbShardMat.color.setHex(fire ? 0xe8480c : o.key === 'frost' ? 0xe8f9ff : col);
       const wantBlend = fire ? THREE.NormalBlending : THREE.AdditiveBlending;
       if (orbShardMat.blending !== wantBlend) { orbShardMat.blending = wantBlend; orbShardMat.needsUpdate = true; }
       orbShardMat.opacity = 0.45 + 0.45 * e;
@@ -1456,7 +1456,7 @@ export function createVfx(THREE, scene, opts = {}) {
         if (fire) { sh.scale.set(R * 0.2, R * (0.7 + 1.05 * e), R * 0.2); sh.rotation.set(Math.PI / 2 + Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); }
         else { sh.scale.set(R * 0.2, R * (0.55 + 0.9 * e), R * 0.2); sh.rotation.set(0, 0, a - Math.PI / 2); }
       });
-      orbSun.scale.setScalar(R * (2.2 + 3.2 * e) * (1 + 0.18 * Math.sin(chT * 16))); orbSun.material.opacity = 0.25 + 0.65 * e; orbSun.material.color.setHex(fire ? 0xffb02e : 0xbfeaff); if (e > 0.65) onShake(0.012 * e);
+      orbSun.scale.setScalar(R * (2.2 + 3.2 * e) * (1 + 0.18 * Math.sin(chT * 16))); orbSun.material.opacity = 0.25 + 0.65 * e; orbSun.material.color.setHex(fire ? 0xffb02e : o.key === 'frost' ? 0xbfeaff : col); if (e > 0.65) onShake(0.012 * e);
     } else orb.visible = false;
     // 조준: 떨어질 자리 + 포물선
     const to = o.to, r0 = o.radius || 2;
