@@ -153,3 +153,12 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #titanXh::after{top:50%;left:-7px;height:2px;width:32px;margin-top:-1px}
 #titanXh.lock{border-color:#ff2a2a;box-shadow:0 0 0 1.5px rgba(0,0,0,.4),0 0 12px rgba(255,40,40,.85)}
 #titanXh.lock::before,#titanXh.lock::after{background:#ff2a2a}
+
+/* v97 오른쪽은 슬로우·와이어·대시·공격만, 보조 버튼은 왼쪽 */
+#actions{grid-template-columns:repeat(2,64px)}
+#leftActs{position:fixed;z-index:10;left:calc(12px + env(safe-area-inset-left));bottom:calc(122px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,44px);gap:5px}
+#leftActs button{height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(48,38,28,.72);color:#fff;font-size:17px;font-weight:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#leftActs button span{font-size:8px;margin-top:2px}#leftActs .domain{grid-column:span 3;height:34px;border-radius:14px;flex-direction:row;gap:5px;background:linear-gradient(160deg,#4a1024,#16060d)}
+#leftActs .gather{background:rgba(112,72,190,.9)}#leftActs button:active,#leftActs button.held{transform:scale(.94);filter:brightness(1.25)}
+#skillDock{right:calc(150px + env(safe-area-inset-right))}
+@media (max-width:760px){#actions{grid-template-columns:repeat(2,var(--ab))}#leftActs{grid-template-columns:repeat(3,38px);bottom:calc(108px + env(safe-area-inset-bottom))}#leftActs button{height:38px;font-size:15px}#skillDock{right:calc(112px + env(safe-area-inset-right));left:calc(102px + env(safe-area-inset-left))}}

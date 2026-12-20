@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.96';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.96';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.96';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.96';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.96';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.96';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.96';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.96';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.96';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.96';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.96';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.97';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.97';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.97';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.97';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.97';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.97';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.97';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.97';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.97';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.97';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.97';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -1045,7 +1045,22 @@ function holdButton(id, down, up) {
   const end = () => { el.classList.remove('held'); up && up(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
 }
-$('wireBtn').addEventListener('click', toggleWire);
+// 🪝 와이어 버튼: 톡=고정·해제, 와이어 중 당기면 부스트
+{ const wb = $('wireBtn'); let wp = null;
+  wb.addEventListener('pointerdown', (e) => { e.preventDefault(); wp = { pid: e.pointerId, x: e.clientX, y: e.clientY, boosted: false }; try { wb.setPointerCapture(e.pointerId); } catch (_) {} });
+  wb.addEventListener('pointermove', (e) => { if (!wp || wp.pid !== e.pointerId) return;
+    const dx = e.clientX - wp.x, dy = e.clientY - wp.y, d = Math.hypot(dx, dy);
+    wb.style.transform = `translate(${Math.max(-16, Math.min(16, dx * .35))}px,${Math.max(-16, Math.min(16, dy * .35))}px)`;
+    if (S.wire && !wp.boosted && d > 34) { wp.boosted = true;
+      const dir = S.vel.lengthSq() > 9 ? S.vel.clone().normalize() : facing();
+      if (S.wire) dir.add(S.wire.clone().sub(S.pos).normalize().multiplyScalar(.55)).normalize();
+      S.vel.addScaledVector(dir, 27); S.vel.y += 8; S.wireLen = Math.max(7, (S.wireLen || 30) - 9);
+      S.dashUntil = performance.now() + 700; burst(S.pos.clone().add(V3(0, .8, 0)), 0x9fe8ff, 18, 7, .55, 1.4);
+      toast('🪝 와이어 당기기 부스트!', 1000); vibrate([25, 30, 45]); } });
+  const wEnd = (e) => { if (!wp || wp.pid !== e.pointerId) return; const boosted = wp.boosted; wp = null; wb.style.transform = '';
+    if (!boosted && e.type === 'pointerup') toggleWire(); };
+  wb.addEventListener('pointerup', wEnd); wb.addEventListener('pointercancel', wEnd);
+}
 $('slashBtn').addEventListener('click', slash);
 $('dashBtn').addEventListener('click', dash);
 let jumpBufferUntil = 0;
@@ -1108,6 +1123,8 @@ function findAnchor() {
     consider(V3(b.x, b.top, b.z), b.tower ? .05 : 0);
     consider(V3(b.x, Math.min(b.top, S.pos.y + 18), b.z));
   }
+  { const wt = wallTopY(), ahead = S.pos.clone().addScaledVector(f, 90), rr = Math.max(1, Math.hypot(ahead.x, ahead.z));
+    consider(V3(ahead.x / rr * (WORLD - 8), wt + 2, ahead.z / rr * (WORLD - 8)), .38); } // 🧱 성벽 꼭대기에도 와이어 걸기
   for (const t of titans) if (!t.dead) {
     const nape = new THREE.Vector3(); t.mesh.nape.getWorldPosition(nape);
     consider(nape, .65); // 거인 목덜미를 우선 조준
@@ -1168,12 +1185,12 @@ function railPoint(rail, t) {
   const a = rail.a, b = rail.b;
   const mid = a.clone().lerp(b, .5); mid.y = Math.max(a.y, b.y) + 7 - Math.min(10, a.distanceTo(b) * .06);
   const p0 = a.clone().lerp(mid, t), p1 = mid.clone().lerp(b, t);
-  return p0.lerp(p1, t);
+  const pt = p0.lerp(p1, t); if (rail.bend) pt.addScaledVector(rail.bend, Math.sin(Math.PI * t)); return pt; // 🪢 방향키로 레일 휘기
 }
 function startRail(aBuilding, bBuilding) {
   if (!aBuilding || !bBuilding || aBuilding.destroyed || bBuilding.destroyed) { toast('무너진 건물은 하늘 레일로 이을 수 없어요'); return; }
   const a = buildingAnchor(aBuilding), b = buildingAnchor(bBuilding);
-  S.rail = { aBuilding, bBuilding, a, b, t: 0, phase: 'toA', length: a.distanceTo(b), ringHit: [false, false] };
+  S.rail = { aBuilding, bBuilding, a, b, t: 0, phase: 'toA', length: a.distanceTo(b), ringHit: [false, false], bend: V3() };
   const pos = railGeo.attributes.position.array;
   for (let i = 0; i < 33; i++) { const pt = railPoint(S.rail, i / 32); pos.set([pt.x, pt.y, pt.z], i * 3); }
   railGeo.attributes.position.needsUpdate = true; railLine.visible = true;
@@ -1803,7 +1820,7 @@ function spawnTitan() {
   const side = Math.floor(rand(0, 4));
   const a = side * Math.PI / 2 + rand(-.22, .22);
   // 스테이지마다 확실히 커져요: 1단계 ~0.95배 → 4단계 ~1.85배 (마지막이 가장 큼)
-  const scale = 0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03);
+  const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6; // v97 거인 캐릭터 더 크게
   const mesh = buildTitan(scale, idx % 4);
   const pos = V3(Math.cos(a) * (WORLD - 14), 0, Math.sin(a) * (WORLD - 14));
   mesh.root.position.copy(pos);
@@ -2119,9 +2136,12 @@ function roofHeightAt(b, pos) {
   if (Math.abs(l.x) <= b.w / 2 && Math.abs(l.z) <= b.d / 2) return damaged ? b.h * .84 : b.h;
   return 0;
 }
+function wallTopY() { return 120 * (1 + ((S.stage || 1) - 1) * .05); }
 function groundHeight(pos) {
   let y = 0;
   for (const b of buildings) y = Math.max(y, roofHeightAt(b, pos));
+  const rr = Math.hypot(pos.x, pos.z), wt = wallTopY();
+  if (rr > WORLD - 16 && rr < WORLD + 2 && pos.y > wt - 22) y = Math.max(y, wt); // 🧱 성벽 위를 걸을 수 있어요
   return y;
 }
 function resolveBuildingCollision(prevPos) {
@@ -2162,6 +2182,15 @@ function updatePlayer(dt) {
     if (Math.random() < .5) burst(S.pos.clone().add(V3(rand(-1, 1), rand(.2, 2.4), rand(-1, 1))), 0xffd34d, 2, 2, .45, 1.1);
     $('gatherBtn').classList.add('held');
   } else $('gatherBtn').classList.remove('held');
+  if (S.rail) { // 🪢 건물 잇기 와이어 방향 휘기: 입력 방향으로 레일 가운데가 휘고 줄 그림도 따라가요
+    if (!S.rail.bend) S.rail.bend = V3();
+    S.rail.bend.addScaledVector(move, dt * 34).multiplyScalar(Math.pow(.35, dt));
+    if (S.rail.bend.length() > 30) S.rail.bend.setLength(30);
+    const rp = railGeo.attributes.position.array;
+    for (let i = 0; i < 33; i++) { const q = railPoint(S.rail, i / 32); rp.set([q.x, q.y, q.z], i * 3); }
+    railGeo.attributes.position.needsUpdate = true;
+    railRings.forEach((r, i) => { const tt = i ? .68 : .32; r.position.copy(railPoint(S.rail, tt)); r.lookAt(railPoint(S.rail, tt + .03)); });
+  }
   if (S.rail && S.rail.phase === 'ride') {
     S.rail.t += dt * clamp(34 / Math.max(24, S.rail.length), .16, .62);
     const pt = railPoint(S.rail, Math.min(1, S.rail.t));
@@ -2203,14 +2232,20 @@ function updatePlayer(dt) {
       //   좌우 = 접선으로 밀며 속도 방향을 앵커 축 둘레로 회전(곡선 궤도), 앞 = 스윙 펌핑+줄 감기, 뒤 = 브레이크+줄 풀기
       S.wireSteer = { x: +ix.toFixed(2), z: +iz.toFixed(2) };
       const tangent = right.clone().addScaledVector(radial, -right.dot(radial));
-      if (tangent.lengthSq() > .01) S.vel.addScaledVector(tangent.normalize(), ix * 38 * dt);
+      if (tangent.lengthSq() > .01) S.vel.addScaledVector(tangent.normalize(), ix * 52 * dt);
       const fwdTangent = f.clone().addScaledVector(radial, -f.dot(radial));
-      if (fwdTangent.lengthSq() > .01) S.vel.addScaledVector(fwdTangent.normalize(), iz * (iz > 0 ? 27 : 15) * dt);
+      if (fwdTangent.lengthSq() > .01) S.vel.addScaledVector(fwdTangent.normalize(), iz * (iz > 0 ? 34 : 20) * dt);
+      // 🧭 v97 내가 움직이는 방향으로 와이어 궤도 틀기: 입력 방향 접선 쪽으로 속도 방향 자체를 돌려요
+      if (move.lengthSq() > .04) { const want = move.clone().addScaledVector(radial, -move.dot(radial));
+        if (want.lengthSq() > .01) { want.normalize(); const cur = S.vel.clone().addScaledVector(radial, -S.vel.dot(radial));
+          const sp = cur.length(); if (sp > 3) { cur.normalize().lerp(want, Math.min(1, dt * 2.6)).normalize();
+            const radialPart = radial.clone().multiplyScalar(S.vel.dot(radial));
+            S.vel.copy(radialPart).addScaledVector(cur, sp); } } }
       if (ix) { const q = new THREE.Quaternion().setFromAxisAngle(radial, -ix * dt * .62); S.vel.applyQuaternion(q); }   // 궤도가 옆으로 휘어요
       if (iz > 0) S.wireLen = Math.max(7, S.wireLen - iz * 7.5 * dt);        // 앞으로: 줄 감아 가속
       else if (iz < 0) S.wireLen = Math.min(90, S.wireLen - iz * 11 * dt);   // 뒤로: 줄 풀어 크게 흔들기
       S.wirePhase += dt * (2.2 + Math.abs(S.wireTension) * 5);
-    } else if (dist > 4) S.vel.addScaledVector(radial, 38 * dt);
+    } else if (dist > 4) { S.vel.addScaledVector(radial, 38 * dt); S.wireSteer = { x: +ix.toFixed(2), z: +iz.toFixed(2) }; S.vel.addScaledVector(move, 26 * dt); } // 건물로 날 때도 방향키로 궤도 틀기
     if (S.flyTarget) {
       const desired = to.clone().normalize().multiplyScalar(clamp(dist * 0.85, 16, 34));
       S.vel.lerp(desired, 1 - Math.pow(.0005, dt));   // 선택 건물로 확실히 끌려가요
@@ -2239,9 +2274,15 @@ function updatePlayer(dt) {
   if (S.vel.length() > maxSpeed) S.vel.setLength(maxSpeed);
   const prevPos = S.pos.clone();
   S.pos.addScaledVector(S.vel, dt);
+  // 🧱 v97 성벽 통과 오류 수정: 벽은 원형(반경 WORLD-8)인데 이동 제한이 사각형이라 모서리·옆으로 벽을 뚫고 나갔어요.
+  // 벽 높이(120m×스테이지 배율) 아래에서는 원 안쪽으로 막고, 벽 위로 날아오르면 넘어갈 수 있어요.
+  { const wallH = 120 * (1 + (S.stage - 1) * .05), rr = Math.hypot(S.pos.x, S.pos.z), maxR = WORLD - 16;
+    if (S.pos.y < wallH && rr > maxR) { const k = maxR / rr; S.pos.x *= k; S.pos.z *= k;
+      const out = V3(S.pos.x, 0, S.pos.z).normalize(), ov = S.vel.dot(out); if (ov > 0) S.vel.addScaledVector(out, -ov * 1.05); } }
   S.pos.x = clamp(S.pos.x, -WORLD + 4, WORLD - 4);
   S.pos.z = clamp(S.pos.z, -WORLD + 4, WORLD - 4);
   resolveBuildingCollision(prevPos);
+  { const rr2 = Math.hypot(S.pos.x, S.pos.z), wt2 = wallTopY(); if (S.pos.y < wt2 - 2 && rr2 > WORLD - 16) { const k = (WORLD - 16) / rr2; S.pos.x *= k; S.pos.z *= k; } else if (S.pos.y >= wt2 - 2 && rr2 > WORLD + 1) { const k = (WORLD + 1) / rr2; S.pos.x *= k; S.pos.z *= k; } } // 성벽 위에서는 걷고, 아래에서는 통과 금지
   const gy = groundHeight(S.pos);
   if (S.pos.y <= gy) {
     S.pos.y = gy;
@@ -2251,8 +2292,11 @@ function updatePlayer(dt) {
     S.gas = 100;
     S.blade = Math.min(100, S.blade + 5 * dt);
   }
-  S.pos.y = Math.min(S.pos.y, 105);
+  S.pos.y = Math.min(S.pos.y, 165); // 성벽(120m+) 위까지 올라갈 수 있게
 
+  { const rrW = Math.hypot(S.pos.x, S.pos.z), onWall = rrW > WORLD - 16 && rrW < WORLD + 2 && Math.abs(S.pos.y - wallTopY()) < 2.5;
+    if (onWall && !S.onWall) { S.camYaw = Math.atan2(S.pos.x, S.pos.z); S.camPitch = -.28; toast('🧱 성벽 위! 마을이 한눈에 보여요', 2200); vibrate(25); }
+    S.onWall = onWall; }
   const speed = Math.hypot(S.vel.x, S.vel.z);
   if (speed > 1.2) S.yaw = Math.atan2(S.vel.x, S.vel.z);
   playerMesh.root.position.copy(S.pos);
@@ -2669,6 +2713,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, slash, dash, spawnTitan, voiceCommand, castSkill, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, nearestTitan, hurtTitan, WORLD };
+window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, nearestTitan, hurtTitan, WORLD };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
