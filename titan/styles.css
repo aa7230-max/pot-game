@@ -192,3 +192,9 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
   #actions{--ab:56px;right:calc(22px + env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));gap:8px}
   #skillDock{width:calc(100vw - 16px)}
 }
+
+/* v101 와이어 중 영점 강화: 더 크고 또렷하게, 거인에 닿으면 빨강 잠금 */
+#titanXh.wire{width:30px;height:30px;margin:-15px 0 0 -15px;border-width:2.5px}
+#titanXh.wire::before{height:42px;top:-9px}
+#titanXh.wire::after{width:42px;left:-9px}
+#titanXh.lock{transform-origin:center}

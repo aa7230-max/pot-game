@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.100';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.100';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.100';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.100';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.100';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.100';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.100';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.100';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.100';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.100';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.100';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.101';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.101';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.101';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.101';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.101';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.101';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.101';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.101';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.101';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.101';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.101';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -1345,15 +1345,16 @@ function slash() {
   const hitPos = S.pos.clone().addScaledVector(facing(), 3).add(V3(0, 1.5, 0));
   if (!best) {
     // 멀리서도 마법 참격이 날아가 베어요 (8번 베기와 같은 연출)
-    const t = nearestTitan(130);
-    const point = t ? t.pos.clone().add(V3(0, t.mesh.height * .78, 0)) : S.pos.clone().addScaledVector(facing(), 42).add(V3(0, 6, 0));
+    const aim = skillTargetPoint(); // v101 베기도 영점 지점 그대로
+    const t = aim.titan || null;
+    const point = aim.point.clone();
     const from = S.pos.clone().add(V3(0, 2.2, 0)).addScaledVector(facing(), 3);
     setTimeout(() => { if (!S.playing || S.over) return; // 팔이 다 휘둘러진 순간 참격이 나가요
       const f2 = S.pos.clone().add(V3(0, 2.2, 0)).addScaledVector(facing(), 3);
       vfxShots.push(vfx.slashWave(f2, point.clone().sub(f2).normalize(), { ...SKILL_BY_KEY.bigslash, col: 0xff3333, glow: 0xff6666, speed: 68, size: 2.4, range: Math.max(20, f2.distanceTo(point)) }, () => {}));
       slashArcFx(point, 0xff2222, 7); }, 150);
     Sfx.skill && Sfx.skill('slash');
-    if (t) hurtTitan(t, 46, point, false);
+    if (t) hurtTitan(t, 46, point, !!aim.crit);
     damageBuildings(point, 9, .5, '마법 베기');
     toast(t ? '🗡️ 마법 참격이 날아가 벴어요!' : '🗡️ 마법 참격!', 1000);
     return;
@@ -1414,16 +1415,30 @@ function beginTitanCharge(n, src, pid, ev) {
 let titanAimMark = null;
 function titanChargeAim() {
   if (!titanChg || !titanChg.aimOn) return null;
-  const { point } = skillTargetPoint();
+  const base = skillTargetPoint();
+  const point = base.point;
   const f = facing(), rx = -f.z, rz = f.x;   // 화면 오른쪽
   const baseDist = Math.hypot(point.x - S.pos.x, point.z - S.pos.z) || 42;
   const lat = clamp(titanChg.dx / 118, -1.4, 1.4) * (6 + baseDist * .42);
   const fwdOff = clamp(-titanChg.dy / 118, -1.4, 1.4) * 55;   // 위로 밀면 멀리, 아래로 당기면 가까이
   let x = point.x + rx * lat + f.x * fwdOff, z = point.z + rz * lat + f.z * fwdOff;
   const dd = Math.hypot(x - S.pos.x, z - S.pos.z);
-  if (dd > 95) { x = S.pos.x + (x - S.pos.x) / dd * 95; z = S.pos.z + (z - S.pos.z) / dd * 95; }
-  const p = V3(x, Math.max(1, point.y), z);
-  return { point: p, dist: Math.round(Math.hypot(x - S.pos.x, z - S.pos.z)) };
+  if (dd > 150) { x = S.pos.x + (x - S.pos.x) / dd * 150; z = S.pos.z + (z - S.pos.z) / dd * 150; }
+  // v101 지정한 지점 그대로: 드래그 지점 근처 거인이 있으면 몸통 표면으로 붙고, 없으면 그 땅 지점에 정확히 떨어져요.
+  let p = V3(x, 0, z); p.y = Math.max(0, groundHeight(p));
+  let snapTitan = null, snapCrit = false, bestSnap = 1e9;
+  for (const t of titans) {
+    if (t.dead) continue;
+    const baseY = t.pos.y + (t.jumpY || 0), H = t.mesh.height, r = Math.max(2.4, H * .17);
+    const dxz = Math.hypot(t.pos.x - x, t.pos.z - z);
+    if (dxz < r + 7 && dxz < bestSnap) {
+      bestSnap = dxz; snapTitan = t;
+      const nape = new THREE.Vector3(); t.mesh.nape.getWorldPosition(nape);
+      snapCrit = Math.hypot(nape.x - x, nape.z - z) < r * .8;
+      p = snapCrit ? nape.clone() : V3(t.pos.x, baseY + H * .66, t.pos.z);
+    }
+  }
+  return { point: p, titan: snapTitan, crit: snapCrit, locked: !!snapTitan, dist: Math.round(p.distanceTo(S.pos)) };
 }
 function cancelTitanCharge() { titanChg = null; const el = $('titanChargeGauge'); if (el) el.style.display = 'none'; if (titanAimMark) titanAimMark.visible = false; vfx.charge(0, null); }
 function releaseTitanCharge(src, cancel) {
@@ -1432,7 +1447,7 @@ function releaseTitanCharge(src, cancel) {
   const aim = (!cancel && c.aimOn) ? titanChargeAim() : null;
   cancelTitanCharge();
   if (cancel) return true;
-  return castSkill(c.n, held < .2 ? 0 : lv, aim ? aim.point : null);
+  return castSkill(c.n, held < .2 ? 0 : lv, aim ? aim.point : null, aim);
 }
 function stepTitanCharge(dt) {
   if (!titanChg) return;
@@ -1440,17 +1455,17 @@ function stepTitanCharge(dt) {
   const sk = TEN_SKILLS.find((x) => x.n === titanChg.n);
   const lv = clamp((performance.now() - titanChg.t0) / 1200, 0, 1), sc = chargeScale(lv);
   const aim = titanChargeAim();
-  const { point } = aim ? { point: aim.point } : skillTargetPoint();
+  const { point } = aim ? { point: aim.point } : skillTargetPoint(); // v101 마커=착탄 지점
   if (aim) {
     if (!titanAimMark) { titanAimMark = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 36), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); titanAimMark.rotation.x = -Math.PI / 2; scene.add(titanAimMark); }
-    titanAimMark.visible = true; titanAimMark.position.set(point.x, Math.max(.12, groundHeight(point) + .12), point.z);
+    titanAimMark.visible = true; titanAimMark.position.copy(point); titanAimMark.lookAt(camera.position);
     titanAimMark.material.color.setHex(SKILL_COL[titanChg.key]);
     titanAimMark.scale.setScalar(1 + .12 * Math.sin(performance.now() / 140));
   } else if (titanAimMark) titanAimMark.visible = false;
   vfx.charge(dt, { on: true, key: titanChg.key, fp: S.fp ? 1 : 0, from: S.pos.clone(), to: point, level: lv,
     col: SKILL_COL[titanChg.key], radius: Math.max(3, (SKILL_BY_KEY[titanChg.key].splash || 3) * sc.splash) });
   const el = titanChargeGauge();
-  el.querySelector('b').textContent = `${sk.em} ${sk.kr} ${sc.stage >= 3 ? '풀차징!' : sc.stage ? sc.stage + '단 ' : ''}${sc.stage >= 3 ? '' : Math.round(lv * 100) + '%'}${aim ? ' · 🎯' + aim.dist + 'm' : ' · 드래그 조준'} · 떼면 발사`;
+  el.querySelector('b').textContent = `${sk.em} ${sk.kr} ${sc.stage >= 3 ? '풀차징!' : sc.stage ? sc.stage + '단 ' : ''}${sc.stage >= 3 ? '' : Math.round(lv * 100) + '%'}${aim ? ' · 🎯' + aim.dist + 'm' + (aim.titan ? ' 거인 직격' : ' 지정 지점') : ' · 드래그 조준'} · 떼면 발사`;
   el.querySelector('i').style.transform = `scaleX(${lv.toFixed(3)})`;
 }
 function bindQuickSkill(btn, fire) {
@@ -1530,36 +1545,100 @@ function buildSkillDock() {
   dock.appendChild(db); skillButtons.set('domain', db);
 }
 buildSkillDock();
+/* 🎯 v101 영점 조준: 화면 중앙 하얀 점에서 나가는 실제 카메라 광선이 닿는 지점이 곧 착탄 지점이에요.
+   거인 몸통(캡슐)·목덜미(구)를 건물·성벽·땅과 함께 가장 가까운 순으로 판정해서,
+   건물 뒤 거인을 노리면 건물에, 거인을 노리면 거인 몸에 정확히 발생해요.
+   와이어 비행·슬로우 중에는 영점 근처 거인을 더 넓게 붙잡아(자석 조준) 흔들려도 직격해요. */
+function titanBodyPoint(t, ratio = .66) {
+  return V3(t.pos.x, t.pos.y + (t.jumpY || 0) + t.mesh.height * ratio, t.pos.z);
+}
+function titanAimLive(direct) {
+  if (!direct || !direct.titan || direct.titan.dead) return null;
+  if (direct.crit) { const v = new THREE.Vector3(); direct.titan.mesh.nape.getWorldPosition(v); return v; }
+  return titanBodyPoint(direct.titan, direct.ratio ?? .66);
+}
+function raySegClosest(o, d, a, b) {
+  const u = d, v = b.clone().sub(a), w = o.clone().sub(a);
+  const A = u.dot(u), B = u.dot(v), C = v.dot(v), D = u.dot(w), E = v.dot(w);
+  const den = A * C - B * B;
+  let sc = den > 1e-6 ? (B * E - C * D) / den : 0, tc = den > 1e-6 ? (A * E - B * D) / den : 0;
+  sc = Math.max(0, sc); tc = clamp(tc, 0, 1);
+  sc = Math.max(0, (tc * B - D) / A);
+  const rp = o.clone().addScaledVector(u, sc), sp = a.clone().addScaledVector(v, tc);
+  return { rayT: sc, segT: tc, rayPoint: rp, segPoint: sp, gap: rp.distanceTo(sp) };
+}
 function skillTargetPoint() {
-  if (isSlow()) { // 슬로우 중 자동 조준: 방향 상관없이 가장 가까운 거인 목덜미
-    const t = (S.lockTitan && !S.lockTitan.dead) ? S.lockTitan : nearestTitan(160);
-    if (t) { const point = t.pos.clone().add(V3(0, t.mesh.height * .72, 0)); return { titan: t, point, dist: point.distanceTo(S.pos), locked: true }; } // 몸통 자동 조준(목덜미 크리티컬은 베기/정밀 스킬로)
-  }
-  const f = aimDir(); // 날아다니면서도 시선이 닿는 거인을 조준(위/아래 포함)
-  const flying = !!(S.wire || S.flyTarget || (S.rail && S.rail.phase === 'ride')); // v100 와이어 비행 중 조준
-  const velDir = S.vel && S.vel.lengthSq() > 64 ? S.vel.clone().normalize() : null;
-  let best = null, bestScore = -1;
+  const flying = !!(S.wire || S.flyTarget || (S.rail && S.rail.phase === 'ride'));
+  const slow = isSlow();
+  camera.updateMatrixWorld();
+  const origin = camera.position.clone();
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.normalize();
+  const MAXD = flying ? 300 : 260;
+  const minT = Math.max(2, origin.distanceTo(S.pos) - 2); // 카메라와 내 캐릭터 사이의 건물은 영점을 막지 않아요
+  let best = null; // {t, point, titan, crit, kind}
+  const consider = (t, point, extra = {}) => {
+    if (!(t > minT) || t > MAXD) return;
+    if (!best || t < best.t) best = { t, point: point.clone(), titan: null, crit: false, kind: 'point', ...extra };
+  };
+  // 거인: 목덜미 구 + 몸통 캡슐
+  const magnet = flying ? 2.6 : slow ? 2.2 : 1.35; // 영점 자석 배율(와이어 중 강화)
+  let magnetBest = null;
   for (const t of titans) {
     if (t.dead) continue;
+    const H = t.mesh.height, r = Math.max(2.4, H * .17);
     const nape = new THREE.Vector3(); t.mesh.nape.getWorldPosition(nape);
-    const body = t.pos.clone().add(V3(0, t.mesh.height * .66, 0));
-    for (const cand of [nape, body]) {
-      const to = cand.clone().sub(S.pos), dist = to.length();
-      if (dist > (flying ? 230 : 185)) continue;
-      const dot = to.normalize().dot(f);
-      // v77 십자선(화면 좌표)에 가까운 목덜미·몸통을 우선, 닿으면 빨간 잠금
-      const _v = cand.clone().project(camera);
-      const _dPx = _v.z > 1 ? 9 : Math.hypot((_v.x - titanAimRet.x) * innerWidth * .5, (-_v.y - titanAimRet.y) * innerHeight * .5) / Math.max(240, Math.min(innerWidth, innerHeight));
-      const _ret = clamp(1 - _dPx / .42, 0, 1);
-      const velDot = velDir ? to.clone().dot(velDir) : 0; // v100 날아가는 방향 앞 거인도 잡아요
-      const score = dot * 1.6 + _ret * 1.8 - dist / 160 + (cand === nape ? .12 : 0) + (flying ? Math.max(0, velDot) * .9 : 0);
-      if ((dot > (flying ? .02 : .28) || (flying && velDot > .45)) && score > bestScore) { bestScore = score; best = { titan: t, point: cand.clone(), dist, locked: dot > .82 || _ret > .82 || (flying && velDot > .8) }; }
+    const nr = Math.max(1.6, 1.5 * t.mesh.scale);
+    { const to = nape.clone().sub(origin), tc = to.dot(dir);
+      if (tc > minT && tc < MAXD) { const gap = origin.clone().addScaledVector(dir, tc).distanceTo(nape);
+        if (gap <= nr) consider(tc - Math.sqrt(Math.max(0, nr * nr - gap * gap)), origin.clone().addScaledVector(dir, tc), { titan: t, crit: true, kind: 'nape', ratio: .88 });
+        else if (gap <= nr * magnet * 1.6 && (!magnetBest || gap / nr < magnetBest.score)) magnetBest = { score: gap / nr, titan: t, point: nape.clone(), crit: true, ratio: .88, t: tc };
+      } }
+    const a = titanBodyPoint(t, .10), b = titanBodyPoint(t, .94);
+    const hit = raySegClosest(origin, dir, a, b);
+    if (hit.rayT > minT && hit.rayT < MAXD) {
+      const ratio = .10 + hit.segT * .84;
+      if (hit.gap <= r) consider(hit.rayT - Math.sqrt(Math.max(0, r * r - hit.gap * hit.gap)), hit.rayPoint, { titan: t, crit: false, kind: 'body', ratio });
+      else if (hit.gap <= r * magnet && (!magnetBest || hit.gap / r < magnetBest.score))
+        magnetBest = { score: hit.gap / r, titan: t, point: hit.segPoint.clone(), crit: false, ratio, t: hit.rayT };
     }
   }
-  if (best) { S.lockTitan = best.titan; return best; }
-  const near = nearestTitan(flying ? 150 : 70); // v100 비행 중엔 시야 밖이어도 가까운 거인 몸통을 노려요
-  if (near) return { titan: near, point: near.pos.clone().add(V3(0, near.mesh.height * .66, 0)), dist: near.pos.distanceTo(S.pos) };
-  return { titan: null, point: S.pos.clone().addScaledVector(f, 42), dist: 42 };
+  // 건물 상자(회전 반영) — 거인보다 앞이면 가려요
+  for (const b of buildings) {
+    if (b.destroyed) continue;
+    const cos = Math.cos(-(b.rot || 0)), sin = Math.sin(-(b.rot || 0));
+    const ox = origin.x - b.x, oz = origin.z - b.z;
+    const lo = { x: ox * cos - oz * sin, y: origin.y, z: ox * sin + oz * cos };
+    const ld = { x: dir.x * cos - dir.z * sin, y: dir.y, z: dir.x * sin + dir.z * cos };
+    const mins = { x: -b.w / 2, y: 0, z: -b.d / 2 }, maxs = { x: b.w / 2, y: b.top, z: b.d / 2 };
+    let t0 = 0, t1 = MAXD, ok = true;
+    for (const ax of ['x', 'y', 'z']) {
+      if (Math.abs(ld[ax]) < 1e-7) { if (lo[ax] < mins[ax] || lo[ax] > maxs[ax]) { ok = false; break; } }
+      else { let ta = (mins[ax] - lo[ax]) / ld[ax], tb = (maxs[ax] - lo[ax]) / ld[ax];
+        if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { ok = false; break; } }
+    }
+    if (ok && t0 > minT) consider(t0, origin.clone().addScaledVector(dir, t0), { kind: 'building', building: b });
+  }
+  // 성벽 원통(안쪽 면)
+  { const R = WORLD - 8, wt = wallTopY();
+    const A = dir.x * dir.x + dir.z * dir.z, B = 2 * (origin.x * dir.x + origin.z * dir.z), C = origin.x * origin.x + origin.z * origin.z - R * R;
+    const disc = B * B - 4 * A * C;
+    if (A > 1e-7 && disc > 0) { const t = (-B + Math.sqrt(disc)) / (2 * A);
+      if (t > minT) { const p = origin.clone().addScaledVector(dir, t); if (p.y >= 0 && p.y <= wt + 14) consider(t, p, { kind: 'wall' }); } } }
+  // 땅
+  if (dir.y < -.015) { const t = -origin.y / dir.y; if (t > minT) consider(t, origin.clone().addScaledVector(dir, t), { kind: 'ground' }); }
+  if (best && best.titan) { S.lockTitan = best.titan; return { titan: best.titan, point: best.point, dist: best.point.distanceTo(S.pos), locked: true, crit: best.crit, ratio: best.ratio, kind: best.kind, exact: true }; }
+  // 자석 조준: 영점이 거인 근처를 스치면 몸통으로 붙어요. 단, 건물·벽이 확실히 앞을 가리면 붙지 않아요.
+  if (magnetBest && (!best || magnetBest.t < best.t + 10)) {
+    S.lockTitan = magnetBest.titan;
+    return { titan: magnetBest.titan, point: magnetBest.point, dist: magnetBest.point.distanceTo(S.pos), locked: true, crit: magnetBest.crit, ratio: magnetBest.ratio, kind: 'magnet', exact: true };
+  }
+  if (slow) { // 슬로우 자동 조준은 유지하되 몸통 중심에 정확히
+    const t = (S.lockTitan && !S.lockTitan.dead) ? S.lockTitan : nearestTitan(170);
+    if (t) { const point = titanBodyPoint(t, .72); return { titan: t, point, dist: point.distanceTo(S.pos), locked: true, ratio: .72, kind: 'slow', exact: true }; }
+  }
+  if (best) return { titan: null, point: best.point, dist: best.point.distanceTo(S.pos), locked: false, kind: best.kind, building: best.building || null, exact: true };
+  const point = origin.clone().addScaledVector(dir, flying ? 120 : 90);
+  return { titan: null, point, dist: point.distanceTo(S.pos), locked: false, kind: 'air', exact: true };
 }
 function showTitanHp(t) {
   if (!t?.mesh?.hpBar) return;
@@ -1610,7 +1689,7 @@ function paySkillKi(cost) {
     if (S.kiCombo > 0) toast(`⚡ 풀충전 연속 스킬 ${S.kiCombo}회 남았어요`, 1100);
   } else S.ki -= cost;
 }
-function impactSkill(sk, point, col, titan, chargeLv = 0) {
+function impactSkill(sk, point, col, titan, chargeLv = 0, direct = null) {
   const def = SKILL_BY_KEY[sk.key] || {};
   const chSc = isChargeKey(sk.key) ? chargeScale(chargeLv) : null;
   const radius = Math.max(7, (def.splash || 5) * 1.55 * (chSc ? chSc.splash : 1));
@@ -1653,7 +1732,17 @@ function impactSkill(sk, point, col, titan, chargeLv = 0) {
     sk.key === 'blackhole' ? point.clone().add(V3(0, 7, 0)) : null);
 
   let hit = 0;
+  if (direct && direct.titan && !direct.titan.dead) {
+    // v101 영점·지정 지점이 거인 몸에 닿았으면 범위 계산과 무관하게 그 거인에게 직접 들어가요.
+    const t = direct.titan;
+    const nape = new THREE.Vector3(); t.mesh.nape.getWorldPosition(nape);
+    hurtTitan(t, baseDmg * (direct.crit ? 1.45 : 1), direct.crit ? nape : point, !!direct.crit);
+    if (sk.key === 'voidgrip') t.pos.lerp(point.clone().setY(0), .16);
+    if (sk.key === 'frost') t.speed = Math.max(.45, t.speed * (0.72 - 0.3 * (chSc ? chSc.level : 0)));
+    hit++;
+  }
   for (const t of [...titans]) {
+    if (direct && t === direct.titan) continue;
     if (t.dead) continue;
     const nape = new THREE.Vector3(); t.mesh.nape.getWorldPosition(nape);
     const d = Math.min(nape.distanceTo(point), t.pos.clone().add(V3(0, t.mesh.height * .62, 0)).distanceTo(point));
@@ -1665,7 +1754,7 @@ function impactSkill(sk, point, col, titan, chargeLv = 0) {
       hit++;
     }
   }
-  if (!hit && titan && !titan.dead) hurtTitan(titan, baseDmg * .55, point, false);
+  // v101 닿지 않은 스킬은 거인에게 공짜 피해가 들어가지 않아요(지정 지점에 정확히 발생).
   S.shake = Math.max(S.shake, sk.n >= 5 ? .72 : .36);
   S.cameraKick = Math.max(S.cameraKick, sk.n >= 5 ? .9 : .45);
   vibrate(sk.n >= 5 ? [35, 25, 60] : 30);
@@ -1688,7 +1777,7 @@ function playerRecoil(strength) {
   S.phys = S.phys && S.phys.t < S.phys.dur ? S.phys : { tier: 1, t: 0, dur: .55, dx: -f.x, dz: -f.z, down: 0, recoil: true };
   if (titanCalm() !== 'quiet') { burst(S.pos.clone().add(V3(0, .25, 0)), 0xe8dcc4, Math.round(5 + 8 * k), 6, .55, 1.4); vfx.ring(S.pos.clone().setY(Math.max(.1, S.pos.y)), 0xe8dcc4, 4 + 4 * k, .45); }
 }
-function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.parse(localStorage.getItem('pot-story-v1')||'{}').unlocked||[]).includes('shadow'))){ toast('🔒 18번 그림자 이동 — 스토리 1장 보스를 깨야만 얻을 수 있어요'); return false; } polishRecord('skills', 1); if (n === 0) polishRecord('blocks', 1);
+function castSkill(n, chargeLv = null, aimPoint = null, aimInfo = null) { if(n===18 && !((JSON.parse(localStorage.getItem('pot-story-v1')||'{}').unlocked||[]).includes('shadow'))){ toast('🔒 18번 그림자 이동 — 스토리 1장 보스를 깨야만 얻을 수 있어요'); return false; } polishRecord('skills', 1); if (n === 0) polishRecord('blocks', 1);
   if (!S.playing || S.over) return false;
   const _now = performance.now();
   if (_now - (_titanCastGuard[n] || 0) < 750) return false;   // 버튼+음성+키 동시 입력도 한 번만
@@ -1707,13 +1796,18 @@ function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.p
   // 마법대결 cleanFx 마법진 + castRing 그대로
   const CLEAN_MODE = { barrier: 4, fire: 0, frost: 1, meteor: 0, blackhole: 2, voidgrip: 3, kon: 3, sinkhole: 2, bigslash: 3, aptdrop: 0, tidal: 2, runebeam: 2, firewave: 0, terra: 3 };
   toast(`${sk.em} ${skillNameLabel(sk)}${isChargeKey(sk.key) && chargeLv >= .999 ? ' 풀차징!' : ''}`, 1200); vibrate(35);
-  const _tgt = skillTargetPoint(); const titan = _tgt.titan; const point = aimPoint ? aimPoint.clone() : _tgt.point;   // 🎯 드래그 조준 착탄 지점
-  const ground = point.clone(); ground.y = Math.max(0, groundHeight(point));
+  const _tgt = aimInfo && aimInfo.titan ? aimInfo : skillTargetPoint();
+  const titan = aimInfo ? (aimInfo.titan || null) : _tgt.titan;
+  const point = aimPoint ? aimPoint.clone() : _tgt.point;   // 🎯 v101 영점/지정 지점 그대로 착탄
+  const direct = titan ? { titan, crit: !!(_tgt.crit || (aimInfo && aimInfo.crit)), ratio: _tgt.ratio ?? .66 } : null;
+  // 지연 스킬도 거인이 움직인 만큼 따라가 몸에 닿아요. 지정한 땅·건물 지점은 그대로 둬요.
+  const livePoint = () => titanAimLive(direct) || point.clone();
+  const ground = point.clone(); ground.y = direct ? Math.max(0, direct.titan.pos.y) : Math.max(0, groundHeight(point)); if (direct) { ground.x = direct.titan.pos.x; ground.z = direct.titan.pos.z; }
   vfx.cleanFx(ground, col, CLEAN_MODE[sk.key] ?? 0, ['kon','aptdrop','tidal','runebeam','firewave','terra'].includes(sk.key) ? 2.6 : ['voidgrip','bigslash'].includes(sk.key) ? 2.1 : 1.6, sk.key);
   vfx.castRing(S.pos.clone().setY(Math.max(.06, S.pos.y)), col);
   vfx.ring(S.pos.clone().setY(Math.max(.08, S.pos.y)), col, 3.4, .55); vfx.ring(point.clone().setY(Math.max(.1, point.y)), col, 4.2, .5); vfx.burst(point.clone().add(V3(0,1,0)), col, 14, .7);   // v79 하늘 밀도 동기화
   const cl = chargeLv === null ? (isChargeKey(sk.key) ? .3 : 0) : chargeLv;
-  const hit = (pt = point, power = 1) => impactSkill(sk, pt.clone ? pt.clone() : point.clone(), col, titan, cl);
+  const hit = (pt = null, power = 1) => impactSkill(sk, direct ? livePoint() : (pt && pt.clone ? pt.clone() : point.clone()), col, titan, cl, direct);
   const R = Math.max(6, (def.splash || 6) * 1.15);
   if (sk.key === 'barrier') {
     S.barrierUntil = now + 3500;
@@ -1732,7 +1826,7 @@ function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.p
     Sfx.cast && Sfx.cast(sk.key);
     const chSc2 = chargeScale(cl);
     const scaled = { ...def, charge: cl, size: def.size * 2.6 * chSc2.size, speed: 72 * chSc2.speed, splash: def.splash * chSc2.splash };
-    vfxShots.push(vfx.projectile(scaled, from, point.clone(), (pt) => hit(pt)));
+    { const _shot = vfx.projectile(scaled, from, point.clone(), (pt) => hit(pt)); if (direct) _shot.aimDirect = direct; vfxShots.push(_shot); } // v101 거인이 움직여도 몸통을 따라가 직격
   } else if (sk.key === 'meteor') {
     Sfx.cast && Sfx.cast('meteor');
     vfxShots.push(vfx.meteor({ ...def, size: def.size * 2.4, splash: R }, ground.clone(), (pt) => hit(point.clone())));
@@ -1766,7 +1860,7 @@ function castSkill(n, chargeLv = null, aimPoint = null) { if(n===18 && !((JSON.p
     // 🌟 에너지파(거인): 양손 차징 뒤 굵은 빔 + 반동
     Sfx.skill && Sfx.skill('portal'); toast('🌟 에너지파 차징… 양손을 모아요!', 900);
     burst(from, col, 24, 6, .55, 1.5); vfx.ring(from.clone().setY(Math.max(.15, S.pos.y)), col, 3.4, .65);
-    setTimeout(() => { if (!S.playing || S.over) return; const nowFrom = S.pos.clone().add(V3(0, 2.2, 0)).addScaledVector(facing(), 3.4); const nowTgt = skillTargetPoint(); const nowPoint = nowTgt.titan ? nowTgt.point : point; beamFx(nowFrom, nowPoint, col, 2.5); beamFx(nowFrom.clone().add(V3(0,.4,0)), nowPoint, 0xffffff, 1.1); burst(nowPoint, col, 34, 10, .7, 1.7); playerRecoil(1.35); S.cameraKick = Math.max(S.cameraKick, 1.15); impactSkill(sk, nowPoint.clone(), col, nowTgt.titan || titan, cl); }, 650); // v100 비행 중 쏴도 발사 순간 위치·거인으로 다시 조준
+    setTimeout(() => { if (!S.playing || S.over) return; const nowFrom = S.pos.clone().add(V3(0, 2.2, 0)).addScaledVector(facing(), 3.4); const nowPoint = livePoint(); beamFx(nowFrom, nowPoint, col, 2.5); beamFx(nowFrom.clone().add(V3(0,.4,0)), nowPoint, 0xffffff, 1.1); burst(nowPoint, col, 34, 10, .7, 1.7); playerRecoil(1.35); S.cameraKick = Math.max(S.cameraKick, 1.15); impactSkill(sk, nowPoint.clone(), col, titan, cl, direct); }, 650); // v100 비행 중 쏴도 발사 순간 위치·거인으로 다시 조준
   } else if (sk.key === 'firewave') {
     Sfx.cast && Sfx.cast('fire');
     vfx.fireWave(ground.clone(), R, { onHit: (stage) => { if (stage === 1) hit(point.clone()); } });
@@ -2802,7 +2896,7 @@ function loop(nowMs) {
     updateSkillShots(dt * (slow ? .55 : 1));
     stepTitanCharge(dt);
     vfx.update(dt * (slow ? .55 : 1));
-    for (let i = vfxShots.length - 1; i >= 0; i--) if (!vfxShots[i].update(dt * (slow ? .55 : 1))) { vfxShots[i].dispose && vfxShots[i].dispose(); vfxShots.splice(i, 1); }
+    for (let i = vfxShots.length - 1; i >= 0; i--) { const _lp = vfxShots[i].aimDirect && titanAimLive(vfxShots[i].aimDirect); if (_lp && vfxShots[i].to) vfxShots[i].to.copy(_lp); if (!vfxShots[i].update(dt * (slow ? .55 : 1))) { vfxShots[i].dispose && vfxShots[i].dispose(); vfxShots.splice(i, 1); } }
     updateFx(dt * (slow ? .55 : 1));
     if ((nowMs | 0) % 3 === 0) updateHud();
   } else {
@@ -2825,7 +2919,7 @@ function loop(nowMs) {
     moving: !!(S.vel && S.vel.length() > 4) });
   { const xh = $('titanXh'); if (xh) { const k = 1 - Math.exp(-dt * 14); titanAimRet.x += (titanAimRet.tx - titanAimRet.x) * k; titanAimRet.y += (titanAimRet.ty - titanAimRet.y) * k;
       xh.style.opacity = S.playing && !S.over ? '1' : '0';
-      xh.classList.toggle('lock', !!(S.playing && skillTargetPoint().locked));
+      const _aimNow = S.playing ? skillTargetPoint() : null; xh.classList.toggle('lock', !!(_aimNow && _aimNow.locked)); xh.classList.toggle('wire', !!(S.wire || S.flyTarget)); xh.title = _aimNow ? Math.round(_aimNow.dist) + 'm' : '';
       xh.style.transform = `translate(${Math.round(titanAimRet.x * innerWidth * .5)}px,${Math.round(titanAimRet.y * innerHeight * .5)}px)`; } }
   updateParticles(dt * (isSlow() ? .4 : 1));
   if (!(S.playing && !S.over)) vfx.update(dt);
@@ -2835,6 +2929,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD };
+window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
