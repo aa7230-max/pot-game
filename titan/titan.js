@@ -1,18 +1,18 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.106';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.106';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.106';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.106';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.106';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.106';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.106';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.106';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.106';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.106';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.106';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.20.106'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createHands } from '../battle/gesture.js?v=2026.12.21.107';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.107';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.107';
+import { createVfx } from '../battle/vfx.js?v=2026.12.21.107';
+import { Sfx } from '../battle/audio.js?v=2026.12.21.107';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.107';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.107';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.107';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.107';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.107';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.107';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.21.107'; // 🐉 마지막 스테이지 아스트라곤 4마리
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -1500,25 +1500,29 @@ function slash() {
     best.pos.addScaledVector(away, 1.3 * best.mesh.scale * clamp(dmg / 70, .3, 1.2));
   }
   best.hp -= dmg; showTitanHp(best);
-  if (crit) best.hp = 0; // 목덜미 크리티컬 = 바로 파괴
+  if (crit && best.colossus) best.hitCount++; // .107 보스는 목덜미 크리티컬도 2타분만 — 한 방에 안 죽어요
+  else if (crit) best.hp = 0; // 일반 거인 목덜미 크리티컬 = 바로 파괴
   const nape = new THREE.Vector3(); best.mesh.nape.getWorldPosition(nape);
   burst(crit ? nape : hitPos, crit ? 0xff2222 : 0xff8866, crit ? 34 : 18, crit ? 13 : 8, .8, crit ? 1.5 : 1);
   damageText((crit ? '목덜미! ' : '') + dmg, crit);
   S.shake = Math.max(S.shake, crit ? .55 : .25);
   vibrate(crit ? [35, 30, 70] : 35);
-  if (best.hp <= 0) killTitan(best);
-  else if (crit) toast('깊게 벴어요! 한 번 더 목덜미를 노리세요');
+  if (best.hp <= 0 || best.hitCount >= (best.hitsToKill || 2)) killTitan(best);
+  else if (crit) toast(best.colossus ? `👑 보스 목덜미 크리티컬! ${best.hitCount}/${best.hitsToKill}타 — 계속 노리세요` : '깊게 벴어요! 한 번 더 목덜미를 노리세요');
 }
 function killTitan(t) {
   if (t.dead) return;
   polishRecord('titanKills', 1); polishRecord('kills', 1);
-  t.dead = true; t.deathAt = performance.now(); S.kills++;
+  t.dead = true; t.deathAt = performance.now();
+  if (t.holeFoe) { S.holeKills = (S.holeKills || 0) + 1; S.ki = Math.min(100, S.ki + 8); } // .107 구멍 침입자는 13마리 카운트와 별개, 기 보상
+  else S.kills++;
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xffffff, 42, 10, 1.25, 2.0);
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xff3333, 24, 12, .8, 1.3);
   shatterTitan(t);
   t.mesh.root.visible = false;
-  mangaWord('쿠와아 !', true); toast(t.dragon ? '💥 아스트라곤 격추!' : '💥 거인 파괴! 증기가 피어오릅니다');
-  parent.postMessage({ type: 'hs-reward', gems: 1 }, '*');
+  mangaWord('쿠와아 !', true);
+  toast(t.holeFoe ? '🕳️ 구멍 침입자 처치! 기 +8 — 구멍이 또 열릴 수 있어요' : t.colossus ? `👑 ${t.bossName || '초대형 보스'} 격파!! 스테이지 보스를 쓰러뜨렸어요` : t.dragon ? '💥 아스트라곤 격추!' : '💥 거인 파괴! 증기가 피어오릅니다', t.colossus ? 3200 : 1800);
+  if (!t.holeFoe) parent.postMessage({ type: 'hs-reward', gems: t.colossus ? 3 : 1 }, '*');
   updateHud();
 }
 
@@ -1800,12 +1804,14 @@ function hurtTitan(t, dmg, point, crit = false) {
   }
   t.hp -= dmg;
   showTitanHp(t);
-  if (crit || t.hitCount >= 2) { // 크리티컬 또는 스킬 2번 맞으면 바로 부서짐
+  const need = t.hitsToKill || 2; // .107 보스는 스테이지마다 4~6타, 구멍 침입자는 1타
+  if (crit && t.colossus) t.hitCount++; // 보스 목덜미 크리티컬은 2타분
+  if ((crit && !t.colossus) || t.hitCount >= need) {
     mangaWord(crit ? '빠지직 !' : '쾅 !', crit);
-    damageText(crit ? '💥 크리티컬 파괴!' : '💥 2타 파괴!', true);
+    damageText(crit && !t.colossus ? '💥 크리티컬 파괴!' : `💥 ${need}타 파괴!`, true);
     t.hp = 0; killTitan(t); return;
   }
-  damageText(`${t.dragon ? '아스트라곤' : '거인'} ${t.hitCount}/2타`, false);
+  damageText(`${t.holeFoe ? '구멍 침입자' : t.colossus ? '👑 보스' : t.dragon ? '아스트라곤' : '거인'} ${t.hitCount}/${need}타`, false);
   burst(point, crit ? 0xff2222 : 0xffffff, crit ? 30 : 16, crit ? 12 : 8, .75, crit ? 1.4 : 1);
   burst(point.clone().add(V3(0, 2, 0)), 0xffffff, 12, 3.5, 1.1, 2.2); // 증기
   damageText(String(Math.round(dmg)), crit);
@@ -2168,24 +2174,28 @@ function spawnTitan() {
   const side = Math.floor(rand(0, 4));
   const a = side * Math.PI / 2 + rand(-.22, .22);
   // 스테이지마다 확실히 커져요: 1단계 ~0.95배 → 4단계 ~1.85배 (마지막이 가장 큼)
-  const colossus = idx === 8; // .106 초대형 보스: 3스테이지 마지막, 성벽보다 낮지만 건물 위로 솟는 거인
-  const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6 * (colossus ? 2.15 : 1);
-  const mesh = dragon ? buildAstragonTitan(1.55 + (idx - 9) * .14, idx - 9) : buildTitan(scale, idx % 4);
+  const colossus = idx === 2 || idx === 5 || idx === 8 || idx === 12; // .107 스테이지마다 마지막에 초대형 보스 1마리
+  const bossScale = [0, 1.85, 2.0, 2.15, 1.45][stage];
+  const bossName = ['', '노을 성벽 파괴자', '새벽 강마을 침공자', '황혼 초대형 보스', '별빛 아스트라곤 왕'][stage];
+  const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6 * (colossus ? bossScale : 1);
+  const mesh = dragon ? buildAstragonTitan((1.55 + (idx - 9) * .14) * (colossus ? bossScale : 1), idx - 9) : buildTitan(scale, idx % 4);
   const pos = V3(Math.cos(a) * (WORLD + (dragon ? -14 : 46)), dragon ? 20 + (idx - 9) * 6 : 0, Math.sin(a) * (WORLD + (dragon ? -14 : 46))); // .106 벽 밖에서 등장
   mesh.root.position.copy(pos);
-  const hp = Math.round((170 + stage * 95 + idx * 16) * (colossus ? 3.4 : 1));
+  const hp = Math.round((170 + stage * 95 + idx * 16) * (colossus ? [0, 2.6, 3.0, 3.4, 3.2][stage] : 1));
   titans.push({
     mesh, pos, hp, maxHp: hp, stage, idx,
     speed: 2.85 + stage * 0.46 + rand(0, .55), phase: rand(0, 9), attackAt: 0, smashAt: 0, dead: false, deathAt: 0,
     hitCount: 0, aggro: false, roarAt: 0, mode: 'walk', climbB: null, stunUntil: 0, bornAt: performance.now(),   // 🎨 안개·땅에서 서서히 솟아 등장
     vel: V3(), yaw: Math.atan2(-pos.x, -pos.z), yawVel: 0, gait: rand(0, 9), seed: rand(0, 100), state: 'stalk', stateAt: 0,
     nextJump: performance.now() + rand(2600, 6200), vy: 0, jumpY: 0, squash: 0, squashV: 0, headYaw: 0, headPitch: 0, prevSpeed: 0,
-    dragon, colossus, breach: !dragon, wallIdx: ((Math.round(a/(Math.PI*2)*72)%72)+72)%72, wallAt:0, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
+    dragon, colossus, bossName: colossus ? bossName : '', hitsToKill: colossus ? [0, 4, 5, 6, 6][stage] : 2, breach: !dragon, wallIdx: ((Math.round(a/(Math.PI*2)*72)%72)+72)%72, wallAt:0, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
   });
   S.spawnedTotal++;
   burst(pos.clone().add(V3(0, 2, 0)), 0xd8c8ae, 16, 7, 1.1, 1.8);   // 🎨 등장 흙먼지
   const dirName = ['동쪽 벽', '남쪽 성문', '서쪽 벽', '북쪽 벽'][side];
-  toast(colossus ? `👑 초대형 보스 거인 등장! ${dirName} 성벽을 부수고 옵니다 — 남은 적 ${S.totalTitans - S.kills}/13` : dragon ? `🐉 ${dirName} 하늘에서 아스트라곤 등장! 남은 적 ${S.totalTitans - S.kills}/13` : `👹 ${dirName} 벽 밖에서 거인 등장! 성벽을 뚫고 보석을 노립니다 — 남은 거인 ${S.totalTitans - S.kills}/13`, 2600); mangaWord('두둥 !', true); S.spawnWarnUntil = performance.now() + 2600;
+  toast(colossus ? `👑 ${stage}스테이지 보스 「${bossName}」 등장! ${dirName}에서 옵니다 — ${[0,4,5,6,6][stage]}타를 맞춰야 쓰러져요 (목덜미 크리티컬은 2타분)` : dragon ? `🐉 ${dirName} 하늘에서 아스트라곤 등장! 남은 적 ${S.totalTitans - S.kills}/13` : `👹 ${dirName} 벽 밖에서 거인 등장! 성벽을 뚫고 보석을 노립니다 — 남은 거인 ${S.totalTitans - S.kills}/13`, colossus ? 3400 : 2600);
+  mangaWord(colossus ? '보스 !' : '두둥 !', true); S.spawnWarnUntil = performance.now() + 2600;
+  if (colossus) { S.shake = Math.max(S.shake, .9); vibrate([70, 40, 110]); }
 }
 /* 🌊 파도 시스템 (.104): 스테이지마다 파도로 나눠 오고, 파도 사이 정비 시간에 결계 수리·체력 회복 */
 const STAGE_WAVES = [[1, 2], [2, 1], [1, 2], [2, 2]]; // 합계 거인 9 + 아스트라곤 4 = 13 유지
@@ -2196,6 +2206,7 @@ function startStage() {
   S.waveInStage = 1; S.intermissionUntil = 0; S.waveSpawned = 0;
   S.spawnLeft = Math.min(stageWaves(S.stage)[0], S.totalTitans - S.spawnedTotal);
   S.spawnAt = performance.now() + 2600; // 스토리 카드·벽 너머 연출을 볼 시간
+  S.holeAt = performance.now() + 15000; S.holeWarned = false; // .107 첫 구멍 침입은 파도 시작 15초 뒤
   S.introUntil = performance.now() + 2600;
   const th = STAGES[S.stage - 1];
   showStory(`🧱 ${S.stage}스테이지 · ${th.name}`, `${th.intro} (남은 건물 ${S.aliveBuildings || ''}채)`, 3600);
@@ -2301,6 +2312,75 @@ function updateDragon(t, dt, now) {
   }
 }
 
+/* 🕳️ .107 구멍 적 연속 침입: 마을 안에 검은 구멍이 열리고 모험 적(그림자 침입자)이 계속 들어와
+   건물·보석 광장을 부숴요. 13마리 카운트와 별개(기 보상), 동시 상한으로 패드 쾌적함 유지.
+   메인 파도가 끝나면 구멍이 닫혀 남은 침입자만 정리하면 스테이지가 넘어가요. */
+const holePortals = [];
+function holeCap() { return [0, 3, 3, 4, 4][S.stage] || 3; }
+function holeInterval() { return [0, 26000, 22000, 18000, 15000][S.stage] || 22000; }
+function openHolePortal(now) {
+  const a = rand(0, Math.PI * 2), r = rand(70, 215);
+  const pos = V3(Math.cos(a) * r, rand(15, 27), Math.sin(a) * r);
+  const g = new THREE.Group(); g.position.copy(pos);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 36),
+    new THREE.MeshBasicMaterial({ color: 0x05030a, transparent: true, opacity: .94, side: THREE.DoubleSide, depthWrite: false }));
+  g.add(disc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(7.5, .85, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0x8a3cff, transparent: true, opacity: .95, depthWrite: false }));
+  g.add(rim);
+  const rim2 = new THREE.Mesh(new THREE.TorusGeometry(6.1, .38, 6, 36),
+    new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: .9, depthWrite: false }));
+  rim2.position.z = .3; g.add(rim2);
+  for (let i = 0; i < 8; i++) { const aa = i / 8 * Math.PI * 2;
+    const shard = new THREE.Mesh(new THREE.ConeGeometry(.7, 3.2, 5),
+      new THREE.MeshBasicMaterial({ color: 0x2a1440, transparent: true, opacity: .95 }));
+    shard.position.set(Math.cos(aa) * 9.2, Math.sin(aa) * 9.2, 0); shard.rotation.z = aa - Math.PI / 2; g.add(shard); }
+  g.scale.setScalar(.01); g.lookAt(0, pos.y, 0); scene.add(g);
+  holePortals.push({ g, pos, bornAt: now, spawned: false });
+  burst(pos, 0x8a3cff, 26, 10, .9, 1.8);
+  try { Sfx.skill && Sfx.skill('portal'); } catch (e) {}
+  if (!S.holeWarned) { S.holeWarned = true;
+    toast('🕳️ 검은 구멍이 열렸어요! 그림자 침입자가 계속 들어와 건물을 부숴요 — 1타로 처치, 기 +8', 3400);
+    mangaWord('구멍 !', true); vibrate([50, 30, 80]); }
+}
+function spawnHoleFoe(portal, now) {
+  const scale = .62 + S.stage * .07 + rand(-.04, .06);
+  const mesh = buildTitan(scale, Math.floor(rand(0, 4)));
+  const pos = V3(portal.pos.x, 0, portal.pos.z);
+  mesh.root.position.copy(pos);
+  const hp = 90 + S.stage * 30;
+  titans.push({
+    mesh, pos, hp, maxHp: hp, stage: S.stage, idx: -1, holeFoe: true, hitsToKill: 1,
+    speed: 4.1 + S.stage * .42 + rand(0, .5), phase: rand(0, 9), attackAt: 0, smashAt: 0, dead: false, deathAt: 0,
+    hitCount: 0, aggro: false, roarAt: 0, mode: 'walk', climbB: null, stunUntil: 0, bornAt: now,
+    vel: V3(), yaw: Math.atan2(-pos.x, -pos.z), yawVel: 0, gait: rand(0, 9), seed: rand(0, 100), state: 'stalk', stateAt: 0,
+    nextJump: now + rand(3000, 6500), vy: 0, jumpY: 0, squash: 0, squashV: 0, headYaw: 0, headPitch: 0, prevSpeed: 0,
+    dragon: false, colossus: false, bossName: '', breach: false, wallIdx: 0, wallAt: 0,
+    breathAt: 0, tele: null, orbitDir: 1,
+  });
+  S.holeSpawned = (S.holeSpawned || 0) + 1;
+  burst(pos.clone().add(V3(0, 3, 0)), 0x8a3cff, 22, 9, .8, 1.7);
+  burst(pos.clone().add(V3(0, 1, 0)), 0x1a0f2a, 14, 6, .9, 2.0);
+}
+function updateHoleInvasion(now) {
+  for (let i = holePortals.length - 1; i >= 0; i--) {
+    const p = holePortals[i], age = now - p.bornAt;
+    const openK = Math.min(1, age / 800), closeK = age > 2100 ? Math.max(0, 1 - (age - 2100) / 700) : 1;
+    p.g.scale.setScalar(Math.max(.01, (1 - Math.pow(1 - openK, 3)) * closeK));
+    p.g.rotation.z += .012;
+    if (!p.spawned && age >= 950) { p.spawned = true; spawnHoleFoe(p, now); }
+    if (age > 2900) { scene.remove(p.g); holePortals.splice(i, 1); }
+  }
+  if (!S.playing || S.over || S.transition || S.intermissionUntil) return;
+  const mainActive = S.spawnLeft > 0 || titans.some((t) => !t.dead && !t.holeFoe);
+  if (!mainActive) return; // 파도 종료 → 구멍 닫힘, 남은 침입자만 정리
+  if (now < (S.holeAt || 0)) return;
+  const alive = titans.filter((t) => !t.dead && t.holeFoe).length;
+  if (alive >= holeCap()) { S.holeAt = now + 4000; return; }
+  openHolePortal(now);
+  S.holeAt = now + holeInterval() * rand(.85, 1.15);
+}
+
 function updateTitans(dt, now) {
   if (S.grabbed) {
     const gt = S.grabbed.t;
@@ -2315,6 +2395,7 @@ function updateTitans(dt, now) {
   if (S.playing && S.spawnLeft > 0 && now >= S.spawnAt) {
     spawnTitan(); S.spawnLeft--; S.waveSpawned++; S.spawnAt = now + Math.max(1300, 3600 - S.wave * 300);
   }
+  updateHoleInvasion(now); // .107 구멍 연속 침입
   for (let i = titans.length - 1; i >= 0; i--) {
     const t = titans[i];
     if (t.dead) {
@@ -2434,9 +2515,9 @@ function updateTitans(dt, now) {
         if (b.destroyed || b.tower || b === pB) continue;
         if (Math.hypot(t.pos.x - b.x, t.pos.z - b.z) < Math.max(b.w, b.d) / 2 + 6.5 * t.mesh.scale) {
           t.smashAt = now; t.smashAnimAt = now;
-          const r = damageBuildings(V3(b.x, 0, b.z), .1, 2, '거인 주먹');
-          if (r.changed) { S.village = Math.max(0, S.village - 16); S.shake = Math.max(S.shake, .65);
-            toast('🏚️ 거인이 건물을 한 번에 무너뜨렸어요! 막아야 해요!', 1900); updateHud();
+          const r = damageBuildings(V3(b.x, 0, b.z), .1, t.holeFoe ? 1 : 2, t.holeFoe ? '구멍 침입자' : '거인 주먹');
+          if (r.changed) { S.village = Math.max(0, S.village - (t.holeFoe ? 6 : 16)); S.shake = Math.max(S.shake, .65);
+            toast(t.holeFoe ? '🕳️ 구멍 침입자가 건물을 부수고 있어요!' : '🏚️ 거인이 건물을 한 번에 무너뜨렸어요! 막아야 해요!', 1900); updateHud();
             if (S.village <= 0) endGame(false); }
           break;
         }
@@ -2528,7 +2609,7 @@ function updateTitans(dt, now) {
     }
     if (dist <= 27 && !t.aggro && now - t.attackAt > 1900) {
       t.attackAt = now;
-      S.village = Math.max(0, S.village - (18 + S.wave * 3));
+      S.village = Math.max(0, S.village - (t.holeFoe ? 8 : t.colossus ? 34 + S.wave * 3 : 18 + S.wave * 3));
       S.shake = Math.max(S.shake, .7);
       burst(V3(rand(-8, 8), rand(8, 24), rand(-8, 8)), 0xffaa55, 24, 10, .8, 1.5);
       toast('💎 거인이 보석 광장 결계를 때리고 있어요!'); mangaWord('쩌적 !', true);
@@ -2911,7 +2992,8 @@ function updateHud() {
   { const wv = stageWaves(S.stage), rest = S.intermissionUntil ? Math.max(0, Math.ceil((S.intermissionUntil - performance.now()) / 1000)) : 0;
     $('waveText').textContent = rest ? `🔧 정비 ${rest}초 · 다음 ${S.waveInStage + 1}파도` : `${S.stage}스테이지/4 · ${S.waveInStage}파도/${wv.length} · ${STAGES[S.stage - 1].name}`; }
   const alive = titans.filter((t) => !t.dead).length;
-  $('titanText').textContent = `남은 적 ${S.totalTitans - S.kills}/13 · 처치 ${S.kills}`;
+  { const boss = titans.find((t) => !t.dead && t.colossus), foes = titans.filter((t) => !t.dead && t.holeFoe).length;
+    $('titanText').textContent = `남은 적 ${S.totalTitans - S.kills}/13 · 처치 ${S.kills}` + (boss ? ` · 👑 보스 ${boss.hitCount}/${boss.hitsToKill}타` : '') + (foes ? ` · 🕳️ 침입자 ${foes}` : ''); }
   $('hpText').textContent = Math.ceil(S.hp);
   $('bladeFill').style.width = S.blade + '%';
   const cells = Math.floor(S.ki / 25);
@@ -3081,7 +3163,8 @@ $('handBtn').addEventListener('click', async () => {
 function resetGame(stageArg, opts = {}) {
   const stage = clamp(stageArg || loadProgress().stage || 1, 1, 4);
   for (const t of titans) scene.remove(t.mesh.root);
-  titans.length = 0; particles.forEach((p) => scene.remove(p.mesh)); particles.length = 0;
+  titans.length = 0;
+  holePortals.forEach((p) => scene.remove(p.g)); holePortals.length = 0; particles.forEach((p) => scene.remove(p.mesh)); particles.length = 0;
   skillShots.forEach((sh) => scene.remove(sh.group)); skillShots.length = 0;
   vfxShots.forEach((sh) => sh.dispose && sh.dispose()); vfxShots.length = 0; vfx.clear();
   fxMeshes.forEach((f) => scene.remove(f.mesh)); fxMeshes.length = 0;
@@ -3092,6 +3175,7 @@ function resetGame(stageArg, opts = {}) {
     village: opts.keepVillage ?? S.villageMax, hp: opts.keepHp ?? 100, gas: 100, blade: 100,
     pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18,
     ki: 75, kiCombo: 0, domainUsed: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0, linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, wireReelUntil: 0,
+    holeAt: 0, holeWarned: false, holeKills: 0, holeSpawned: 0,
   });
   wireLine.visible = anchorMark.visible = false; railLine.visible = selectMark.visible = false; railRings.forEach((r) => { r.visible = false; });
   $('startPanel').style.display = 'none'; $('endPanel').hidden = true;
@@ -3209,6 +3293,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD };
+window.TitanDebug = { wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD, holePortals, openHolePortal, spawnHoleFoe, updateHoleInvasion, holeCap, holeInterval };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
