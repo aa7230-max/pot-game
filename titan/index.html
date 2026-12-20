@@ -8,14 +8,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="POT GAME · 거인 진격">
 <meta property="og:description" content="뮤즈와 함께 마을을 지키는 3D 마법 게임">
-<meta property="og:url" content="https://aa7230-max.github.io/pot-game/titan/?v=2026.12.20.98">
-<meta property="og:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.98">
+<meta property="og:url" content="https://aa7230-max.github.io/pot-game/titan/?v=2026.12.20.99">
+<meta property="og:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.99">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.98">
-<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icons/icon.svg?v=2026.12.20.98">
-<link rel="shortcut icon" type="image/svg+xml" href="../assets/icons/icon.svg?v=2026.12.20.98">
-<link rel="apple-touch-icon" type="image/svg+xml" sizes="180x180" href="../assets/icons/icon.svg?v=2026.12.20.98">
-<link rel="stylesheet" href="styles.css?v=2026.12.20.98">
+<meta name="twitter:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.99">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icons/icon.svg?v=2026.12.20.99">
+<link rel="shortcut icon" type="image/svg+xml" href="../assets/icons/icon.svg?v=2026.12.20.99">
+<link rel="apple-touch-icon" type="image/svg+xml" sizes="180x180" href="../assets/icons/icon.svg?v=2026.12.20.99">
+<link rel="stylesheet" href="styles.css?v=2026.12.20.99">
 <script src="../vendor/three.min.js"></script>
 <script src="../vendor/fflate.min.js"></script>
 <script src="../vendor/FBXLoader.js"></script>
@@ -61,7 +61,7 @@
   <button id="tapFlyBtn" class="on">🏠 건물로 날기</button>
   <button id="tapLinkBtn">🪢 건물 잇기</button>
 </div>
-<div id="skillDock" aria-label="원래 스킬 동기화"></div>
+<div id="skillDock" aria-label="스킬 칸 · 좌우로 드래그해 이동" title="좌우로 드래그해 스킬 이동"></div>
 <div id="toast"></div>
 <div id="damageLayer"></div>
 <div id="voiceText"></div>
@@ -92,7 +92,7 @@
     <div class="how">
       <span>🕹️ 왼쪽 스틱 이동</span>
       <span>👆 화면 드래그 시점</span>
-      <span>🧱 큰 성벽에도 와이어 걸어 꼭대기까지 올라가 마을 보기</span><span>🪝 와이어 버튼=줄 빨리 감기 대시(지정한 건물로) · 감는 중 다시 누르면 해제</span><span>🧭 와이어·다음 건물 이동 중 방향키/스틱으로 궤도 조정</span><span>👉 오른쪽은 슬로우·와이어·대시·공격만</span>
+      <span>🧱 큰 성벽에도 와이어 걸어 꼭대기까지 올라가 마을 보기</span><span>🪝 와이어 버튼=줄 빨리 감기 대시(지정한 건물로) · 감는 중 다시 누르면 해제</span><span>🧭 와이어·다음 건물 이동 중 방향키/스틱으로 궤도 조정</span><span>👉 오른쪽은 슬로우·와이어·대시·공격만 · 엄지 편하게 안쪽 배치</span><span>🕹️ 방향키 움직이며 오른쪽 버튼 동시 사용 가능</span><span>↔️ 아래 스킬 칸은 좌우로 드래그해 이동</span>
       <span>💨 가스 무한 · 와이어+대시/손으로 분사</span>
       <span>⚔️ 공격=팔을 휘둘러 칼질하는 베기 애니메이션</span>
       <span>🎙️ “슬로우·와이어·베기·대시”</span>
@@ -125,7 +125,7 @@
   </div>
 </section>
 
-<script type="module" src="titan.js?v=2026.12.20.98"></script>
+<script type="module" src="titan.js?v=2026.12.20.99"></script>
 <script>(function(){var stop=function(e){e.preventDefault();};['contextmenu','selectstart','dragstart','gesturestart','gesturechange','gestureend','dblclick'].forEach(function(n){document.addEventListener(n,stop,{passive:false});});document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});})();</script>
 <script>(function(){var b=document.getElementById('mangaBtn');function on(){try{return localStorage.getItem('farm-manga')!=='off';}catch(e){return true;}}function paint(){if(b)b.textContent=on()?'📖 의성어 켬':'📖 의성어 끔';}paint();if(b)b.addEventListener('click',function(){try{localStorage.setItem('farm-manga',on()?'off':'on');}catch(e){}paint();});})();</script>
 </body>
