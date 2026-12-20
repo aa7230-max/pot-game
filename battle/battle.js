@@ -6,23 +6,23 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.93';
-import { createVoice } from './voice.js?v=2026.12.20.93';
-import { createVfx } from './vfx.js?v=2026.12.20.93';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.93';
-import { createHands } from './gesture.js?v=2026.12.20.93';
-import { Sfx } from './audio.js?v=2026.12.20.93';
-import { createCompass } from './radar.js?v=2026.12.20.93';
-import { createAtmos } from './atmos.js?v=2026.12.20.93';
-import { createWeaveHands } from './weave.js?v=2026.12.20.93';
-import { createNoTouch } from './notouch.js?v=2026.12.20.93';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.93';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.93';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.93';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.93';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.93';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.93';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.93';   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.94';
+import { createVoice } from './voice.js?v=2026.12.20.94';
+import { createVfx } from './vfx.js?v=2026.12.20.94';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.94';
+import { createHands } from './gesture.js?v=2026.12.20.94';
+import { Sfx } from './audio.js?v=2026.12.20.94';
+import { createCompass } from './radar.js?v=2026.12.20.94';
+import { createAtmos } from './atmos.js?v=2026.12.20.94';
+import { createWeaveHands } from './weave.js?v=2026.12.20.94';
+import { createNoTouch } from './notouch.js?v=2026.12.20.94';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.94';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.94';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.94';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.94';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.94';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.94';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.94';   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
