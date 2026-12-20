@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>POT GAME · 거인 진격</title>
+<title>POT GAME · 거인 수호전</title>
 <meta name="description" content="POT GAME · 팟 게임 거인 진격">
 <meta property="og:type" content="website">
 <meta property="og:title" content="POT GAME · 거인 진격">
 <meta property="og:description" content="뮤즈와 함께 마을을 지키는 3D 마법 게임">
-<meta property="og:url" content="https://aa7230-max.github.io/pot-game/titan/?v=2026.12.20.103">
-<meta property="og:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.103">
+<meta property="og:url" content="https://aa7230-max.github.io/pot-game/titan/?v=2026.12.20.104">
+<meta property="og:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.104">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.103">
-<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icons/icon.svg?v=2026.12.20.103">
-<link rel="shortcut icon" type="image/svg+xml" href="../assets/icons/icon.svg?v=2026.12.20.103">
-<link rel="apple-touch-icon" type="image/svg+xml" sizes="180x180" href="../assets/icons/icon.svg?v=2026.12.20.103">
-<link rel="stylesheet" href="styles.css?v=2026.12.20.103">
+<meta name="twitter:image" content="https://aa7230-max.github.io/pot-game/assets/cover/pot-game-cover.jpg?v=2026.12.20.104">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/icons/icon.svg?v=2026.12.20.104">
+<link rel="shortcut icon" type="image/svg+xml" href="../assets/icons/icon.svg?v=2026.12.20.104">
+<link rel="apple-touch-icon" type="image/svg+xml" sizes="180x180" href="../assets/icons/icon.svg?v=2026.12.20.104">
+<link rel="stylesheet" href="styles.css?v=2026.12.20.104">
 <script src="../vendor/three.min.js"></script>
 <script src="../vendor/fflate.min.js"></script>
 <script src="../vendor/FBXLoader.js"></script>
@@ -30,7 +30,7 @@
 
 <header id="hud">
   <div class="hud-card village">
-    <b>🏰 마을</b>
+    <b>💎 보석 광장 결계</b>
     <div class="bar"><i id="villageFill"></i></div>
     <span id="villageText">1000 / 1000</span>
   </div>
@@ -86,9 +86,9 @@
 
 <section id="startPanel">
   <div class="panel">
-    <div class="eyebrow">스토리 스테이지 · 벽을 넘어 진격</div>
-    <h1>🧱 거인 진격</h1>
-    <p>마을을 지키면 성벽을 넘어 바깥 마을로 진격해요. 4개 마을·벽을 차례로 지키며, 점점 커지는 거인의 <b>목덜미</b>를 베세요.</p>
+    <div class="eyebrow">거인 수호전 · 보석 광장 방어</div>
+    <h1>💎 거인 수호전</h1>
+    <p>거인이 벽 균열로 들어와 마을 중심 <b>보석 광장</b>으로 곧장 걸어와요. 광장 결계 게이지가 0이면 패배! 파도를 막으면 <b>정비 시간</b>에 결계가 수리되고 체력이 회복돼요. 광장에 가까운 놈부터 막을지, 빠른 놈부터 잡을지 골라 <b>목덜미</b>를 베세요.</p>
     <div class="how">
       <span>🕹️ 왼쪽 스틱 이동</span>
       <span>👆 화면 드래그 시점</span>
@@ -108,7 +108,7 @@
       <span>🏚️ 건물은 큰 공격 2번이면 붕괴</span>
     </div>
     <div id="stageSelect" aria-label="스테이지 선택"></div>
-    <button id="startBtn">▶ 진격 시작</button>
+    <button id="startBtn">▶ 수호전 시작</button>
     <button id="freshBtn">↻ 처음부터</button>
     <button id="panelClose">홈으로</button>
     <small>원본 캐릭터·이미지는 쓰지 않고, 입체기동과 약점 공략의 원리만 팟 게임식으로 재해석했어요.</small>
@@ -125,7 +125,7 @@
   </div>
 </section>
 
-<script type="module" src="titan.js?v=2026.12.20.103"></script>
+<script type="module" src="titan.js?v=2026.12.20.104"></script>
 <script>(function(){var stop=function(e){e.preventDefault();};['contextmenu','selectstart','dragstart','gesturestart','gesturechange','gestureend','dblclick'].forEach(function(n){document.addEventListener(n,stop,{passive:false});});document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});})();</script>
 <script>(function(){var b=document.getElementById('mangaBtn');function on(){try{return localStorage.getItem('farm-manga')!=='off';}catch(e){return true;}}function paint(){if(b)b.textContent=on()?'📖 의성어 켬':'📖 의성어 끔';}paint();if(b)b.addEventListener('click',function(){try{localStorage.setItem('farm-manga',on()?'off':'on');}catch(e){}paint();});})();</script>
 </body>
