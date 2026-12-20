@@ -162,3 +162,13 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #leftActs .gather{background:rgba(112,72,190,.9)}#leftActs button:active,#leftActs button.held{transform:scale(.94);filter:brightness(1.25)}
 #skillDock{right:calc(150px + env(safe-area-inset-right))}
 @media (max-width:760px){#actions{grid-template-columns:repeat(2,var(--ab))}#leftActs{grid-template-columns:repeat(3,38px);bottom:calc(108px + env(safe-area-inset-bottom))}#leftActs button{height:38px;font-size:15px}#skillDock{right:calc(112px + env(safe-area-inset-right));left:calc(102px + env(safe-area-inset-left))}}
+
+/* v98 왼쪽은 음성·손만(점프·달리기·기모으기 제거), 영역전개는 스킬 칸 같은 규격 */
+#leftActs{grid-template-columns:repeat(2,52px);bottom:calc(238px + env(safe-area-inset-bottom))}
+#leftActs button{height:52px;font-size:20px}
+#leftActs button span{font-size:10px}
+#leftActs #voiceBtn,#leftActs #handBtn{position:static;width:auto;height:52px}
+#skillDock button.domain-skill{background:linear-gradient(160deg,#4a1024,#16060d);color:#ffe9ee;border-color:rgba(255,120,150,.75)}
+#skillDock button.domain-skill.ready{box-shadow:0 0 0 3px rgba(255,45,74,.55),0 0 18px rgba(255,45,74,.85)}
+@media (max-width:760px){#leftActs{grid-template-columns:repeat(2,48px);bottom:calc(208px + env(safe-area-inset-bottom))}#leftActs button,#leftActs #voiceBtn,#leftActs #handBtn{height:48px}}
+@media (max-height:560px){#leftActs{bottom:calc(176px + env(safe-area-inset-bottom))}}
