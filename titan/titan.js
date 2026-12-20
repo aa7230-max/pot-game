@@ -1,18 +1,18 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.104';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.104';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.104';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.104';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.104';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.104';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.104';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.104';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.104';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.104';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.104';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.20.104'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createHands } from '../battle/gesture.js?v=2026.12.20.105';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.105';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.105';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.105';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.105';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.105';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.105';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.105';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.105';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.105';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.105';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.20.105'; // 🐉 마지막 스테이지 아스트라곤 4마리
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -1109,7 +1109,7 @@ function startWireReel() {
   S.wireReelUntil = performance.now() + 1400;
   const to = S.wire.clone().sub(S.pos); const dist = Math.max(1, to.length());
   S.vel.addScaledVector(to.normalize(), clamp(dist * .9, 26, 46)); S.vel.y += 5;
-  S.dashUntil = performance.now() + 900;
+  S.dashUntil = performance.now() + 900; S.cameraKick = Math.max(S.cameraKick, .9); // v105 감기 시작 순간 FOV 킥
   speedLines(true); burst(S.pos.clone().add(V3(0, .8, 0)), 0x9fe8ff, 18, 7, .55, 1.4);
   toast(S.flyTarget ? '🪝 와이어 감기 — 지정한 건물로 대시!' : '🪝 와이어 빨리 감기 대시!', 1000); vibrate([25, 30, 45]);
   return true;
@@ -1358,6 +1358,35 @@ function escapeGrab(kind) {
   S.slowUntil = 0; document.body.classList.remove('slowmo');
   toast(kind === 'slash' ? '🗡️ 손가락을 베어 빠져나왔어요! 거인이 움찔해요' : '💨 대쉬로 손아귀에서 빠져나왔어요!', 2200);
   burst(S.pos.clone(), 0xffd34d, 26, 10, .7, 1.5); vibrate([40,30,60]); return true;
+}
+// 🏎️ v105 속도감(릴스 'How Fast Can You Go?!' 원리만): 속도 단계가 오를수록 FOV가 벌어지고
+//    바람줄·비네트·게이지가 단계별로 세져요. 실제 속도 상한은 그대로라 조작감은 안 무너져요.
+const SPEED_TIERS = [[16,'순항'],[26,'고속'],[36,'폭주'],[48,'한계돌파']]; // 실제 상한(와이어40·대시54·감기62)에 맞춘 단계
+let spdSmooth = 0, spdTier = -1, whooshAt = 0, spdT = 0;
+function speedFeel(dt, speed) {
+  const nowS = performance.now(), rdt = spdT ? Math.min(.25, (nowS - spdT) / 1000) : dt; spdT = nowS;
+  spdSmooth += (speed - spdSmooth) * Math.min(1, rdt * 4.5);   // 실제 시간 기준이라 저프레임에서도 늦지 않아요
+  const k = clamp((spdSmooth - 10) / 44, 0, 1);                // 10~54 m/s 구간을 0~1로
+  document.documentElement.style.setProperty('--spd', k.toFixed(3));
+  let tier = -1; SPEED_TIERS.forEach((t, i) => { if (spdSmooth >= t[0]) tier = i; });
+  const g = $('speedGauge');
+  if (g) {
+    g.classList.toggle('on', tier >= 0 && S.playing && !S.over);
+    if (tier >= 0) { g.querySelector('b').textContent = Math.round(spdSmooth * 3.6) + ' km/h';
+      g.querySelector('span').textContent = SPEED_TIERS[tier][1]; g.dataset.tier = tier; }
+  }
+  if (tier > spdTier && tier >= 2) { speedLines(true); vibrate(18); }  // 폭주 진입 순간 한 번만
+  spdTier = tier;
+  if (speed > 26 && Math.random() < dt * (6 + k * 22))          // 몸을 스치는 바람줄
+    burst(S.pos.clone().add(V3(rand(-2.4,2.4), rand(.2,2.6), rand(-2.4,2.4))).addScaledVector(S.vel, -.06), 0xeaf6ff, 2, 3, .32, 2.2);
+  // 건물·벽을 가까이 스치면 휙 지나가는 느낌(근접 통과)
+  if (speed > 30 && performance.now() - whooshAt > 700) {
+    for (const b of buildings) { if (b.destroyed) continue;
+      const dx = S.pos.x - b.x, dz = S.pos.z - b.z, r = Math.max(b.w || 10, b.d || 10) * .62 + 3.2;
+      if (dx*dx + dz*dz < r*r && S.pos.y < (b.top || b.h || 30)) { whooshAt = performance.now();
+        S.cameraKick = Math.max(S.cameraKick, .55); speedLinesFx(.85, 300); vibrate(12); break; } }
+  }
+  return k;
 }
 function dash() {
   if (escapeGrab('dash')) return;
@@ -2623,7 +2652,7 @@ function updatePlayer(dt) {
   }
   if (!S.flyTarget && !(S.rail && S.rail.phase === 'ride')) S.vel.y -= 27 * dt;
   if (!S.flyTarget) S.vel.multiplyScalar(Math.pow(performance.now() < (S.dashUntil || 0) ? .62 : airborne ? .24 : .015, dt)); // 대시 중엔 마찰을 줄여 먼 거리까지
-  const maxSpeed = performance.now() < (S.wireReelUntil || 0) ? 62 : S.flyTarget ? 36 : S.wire || gasOn ? 40 : 46; // v98 감기 중엔 대시 속도
+  const maxSpeed = performance.now() < (S.wireReelUntil || 0) ? 62 : performance.now() < (S.dashUntil || 0) ? 54 : S.flyTarget ? 38 : S.wire || gasOn ? 44 : 46; // v105 대시·와이어 스윙 상한을 올려 속도 단계가 실제로 닿게
   if (S.vel.length() > maxSpeed) S.vel.setLength(maxSpeed);
   const prevPos = S.pos.clone();
   S.pos.addScaledVector(S.vel, dt);
@@ -2732,8 +2761,9 @@ function updatePlayer(dt) {
         if (ph.t >= ph.dur && !S.block) S.phys = null; }
     }
   }
-  if (speed > 24) speedLinesFx(clamp(speed / 62, 0.4, 1), 380); // 빠르게 날면 속도선 (공통 모듈)
-  if (speed > 40) speedLines(true);
+  const spdK = speedFeel(dt, speed);   // v105 속도 단계 연출
+  if (speed > 22) speedLinesFx(clamp(speed / 58, 0.35, 1), 380); // 빠르게 날면 속도선 (공통 모듈)
+  if (speed > 38) speedLines(true);
 
   if (S.wire) {
     // 🪢 v93 베를레 로프 렌더: 시뮬레이션 마디를 그대로 이어 그려요(두 줄은 살짝 어긋나게)
@@ -2761,7 +2791,7 @@ function updatePlayer(dt) {
 
   if (performance.now() < S.barrierUntil && Math.random() < .7) burst(S.pos.clone().add(V3(rand(-1.6, 1.6), rand(.4, 3), rand(-1.6, 1.6))), 0x57b6ff, 2, 2, .45, 1.3);
   selectMark.rotation.z += dt * 1.6;
-  const camDist = (14.5 + clamp(speed * .1, 0, 5.5)) * S.camZoom;
+  const camDist = (14.5 + clamp(spdSmooth * .14, 0, 8)) * S.camZoom; // v105 빠를수록 카메라가 뒤로 빠져 속도감이 커져요
   playerMesh.root.visible = !S.fp;
   if (S.fp) {
     const eye = S.pos.clone().add(V3(0, 1.72, 0));
@@ -2770,7 +2800,7 @@ function updatePlayer(dt) {
     const cp = Math.cos(S.camPitch);
     camera.lookAt(eye.clone().add(V3(-Math.sin(S.camYaw) * cp * 12, Math.sin(S.camPitch) * 12, -Math.cos(S.camYaw) * cp * 12)));
     S.cameraKick = Math.max(0, S.cameraKick - dt * 2.1);
-    camera.fov = 62 + clamp(speed * .3, 0, 14) + S.cameraKick * 9; camera.updateProjectionMatrix();
+    camera.fov = 62 + spdK * 20 + S.cameraKick * 9; camera.updateProjectionMatrix(); // v105
     return;
   }
   // 시선 방향은 모험·마법대결과 동일: 위로 끌면(camPitch↑) 카메라가 낮아지고 보는 곳이 올라가 하늘을 봐요.
@@ -2793,8 +2823,10 @@ function updatePlayer(dt) {
     S.shake = Math.max(0, S.shake - dt * 4); // v67
   }
   camera.lookAt(S.pos.clone().add(V3(0, 2.6 + (S.camPitch - .18) * 15, 0)).addScaledVector(f, 5.5));
+  if (spdK > .25) camera.rotateZ(clamp(-(S.lean || 0), -1, 1) * .05 * spdK); // v105 고속 선회 때 화면이 살짝 기울어요
   S.cameraKick = Math.max(0, S.cameraKick - dt * 2.1);
-  camera.fov = 60 + clamp(speed * .42, 0, 19) + S.cameraKick * 11; // .104 총게임식 속도 FOV camera.updateProjectionMatrix();
+  camera.fov = 60 + spdK * 24 + S.cameraKick * 11; // v105 속도 단계 FOV(예전엔 주석에 먹혀 적용이 안 됐어요)
+  camera.updateProjectionMatrix();
 }
 
 function updateHud() {
