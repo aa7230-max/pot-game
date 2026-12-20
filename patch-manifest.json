@@ -1,7 +1,7 @@
 {
   "version": "2026.12.20.97",
   "count": 53,
-  "total": 6742935,
+  "total": 6747813,
   "note": "핫패치 대상 웹 코드 파일 목록 — tools/make-patch-manifest.py 로 다시 만들어요",
   "files": [
     {"path": "assets/cover/pot-game-cover.svg", "size": 180678, "sha256": "cf26d4111760f929ffce8406476afd58aeb1c5444f04090247e65c09cbe0d731"},
@@ -47,15 +47,15 @@
     {"path": "smash/index.html", "size": 8194, "sha256": "21864d3994bd70c8f3d2f7d5fdac0d9401bc112b74e38456c143e4d533ee57ee"},
     {"path": "smash/smash.js", "size": 63038, "sha256": "a3f818f77e2be839298601e7c1923808f9e71882eda89b8cbac4becae0848fa3"},
     {"path": "sw.js", "size": 2615, "sha256": "3dd50a285c15dcc14e5f50afa07b1d63e0c6602dc44987cb27602438cca62521"},
-    {"path": "titan/index.html", "size": 7467, "sha256": "39ba9e8cd588a872d757d7415c8a954cee4234e8c6712e9a546bd3656e8c64ad"},
-    {"path": "titan/styles.css", "size": 18369, "sha256": "fb05ce7b8ca474bf587e4ce26180e6c582abb06b479eae97a234fda3556016bc"},
-    {"path": "titan/titan.js", "size": 186913, "sha256": "572a0cbdcf48470e4e233d779e21cafdd86ab3f040977b050c899ac4d8c7de72"},
+    {"path": "titan/index.html", "size": 7713, "sha256": "be2983e4407655cc5188efb2e7c8c249cd4a0032b11caf8da88e040736407d18"},
+    {"path": "titan/styles.css", "size": 19665, "sha256": "43ce4bf5cf8ce095627f7580380373e33cb8f5be0ab0cc857fcefa46596c19ce"},
+    {"path": "titan/titan.js", "size": 190103, "sha256": "e9dd5e7247546439b6864d572a552405587bb08c90379c54025bf03070541a17"},
     {"path": "vendor/FBXLoader.js", "size": 100686, "sha256": "a5732b0dcdf530ecfd5ff21eb96e9343fc8e40dd75e548730352e6cfb79342b1"},
     {"path": "vendor/GLTFLoader.js", "size": 96550, "sha256": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6"},
     {"path": "vendor/SkeletonUtils.js", "size": 11872, "sha256": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a"},
     {"path": "vendor/fflate.min.js", "size": 30081, "sha256": "798b397d482f2ff743452362e880f1be4b683c43d7b2db3e8751f7412e7d5f4b"},
     {"path": "vendor/supabase.js", "size": 221417, "sha256": "8816af04d9915dbba1882d6f84f0b402dc40268063a63d9c66d24f52f371c263"},
     {"path": "vendor/three.min.js", "size": 603445, "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"},
-    {"path": "version.json", "size": 225, "sha256": "d928f9dc55ddd3d8e079bfcba9d2eebaa86fc56abc6d4d39b6ed488e34ff0e80"}
+    {"path": "version.json", "size": 371, "sha256": "7c8d77d8127a852de30e41cae78eba07d5276f7d2cf25bb4eaa8a84f10b07f69"}
   ]
 }
