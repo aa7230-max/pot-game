@@ -1,5 +1,5 @@
-import { clamp, lerp, el as $ } from '../battle/util.js?v=2026.12.20.105';
-import { buildScene3D } from '../battle/scene3d.js?v=2026.12.20.105'; // 🏛️ 팟게임과 같은 3D 장면 모듈
+import { clamp, lerp, el as $ } from '../battle/util.js?v=2026.12.20.106';
+import { buildScene3D } from '../battle/scene3d.js?v=2026.12.20.106'; // 🏛️ 팟게임과 같은 3D 장면 모듈
 /* 🖐️💥 손 파괴 — 팟게임 별도 칸 (메인 로딩에 영향 없음, 이 페이지를 열 때만 받아요)
    소드월드(우리 코드·MIT) 흡수: village/realms 맵 구성(성벽 마을·거리·풍차·탑·강)을
    절차 생성으로 가볍게 재해석 + skills.js의 "base 효과 + 배율·색 변형" 스킬 표 구조.
@@ -908,7 +908,7 @@ $('camBtn').classList.add('on');
 $('closeBtn').addEventListener('click', () => {
   try { handApi && handApi.stop(); } catch (e) {}
   if (window.parent !== window) parent.postMessage({ type: 'smash-close' }, '*');
-  else location.href = '../?v=2026.12.20.105';
+  else location.href = '../?v=2026.12.20.106';
 });
 $('startBtn').addEventListener('click', () => {
   started = true; audio();
@@ -921,7 +921,7 @@ let handApi = null, handOn = false, lastFistAt = 0;
 $('handBtn').addEventListener('click', async () => {
   try {
     if (!handApi) {
-      const mod = await import('../battle/gesture.js?v=2026.12.20.105');
+      const mod = await import('../battle/gesture.js?v=2026.12.20.106');
       handApi = mod.createHands({
         frameMs: () => 16,
         onLog: (msg) => { $('handState').textContent = msg; },
@@ -1177,7 +1177,7 @@ function animate(nowMs) {
 }
 requestAnimationFrame(animate);
 window.__potState = () => ({
-  mode: 'smash', version: '2026.12.20.105', started, score, wave, combo,
+  mode: 'smash', version: '2026.12.20.106', started, score, wave, combo,
   houses: houses.length, dead: houses.filter((h) => h.dead).length,
   skill: SKILLS[curSkill].key, hand: [handState.pos.x, handState.pos.z], quality,
 });
