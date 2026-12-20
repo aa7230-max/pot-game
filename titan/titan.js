@@ -22,17 +22,18 @@ const MAP_SEED = (() => { const q = Number(new URLSearchParams(location.search).
 let _seedState = MAP_SEED;
 const srand = (a, b) => { _seedState |= 0; _seedState = (_seedState + 0x6D2B79F5) | 0; let t = Math.imul(_seedState ^ (_seedState >>> 15), 1 | _seedState); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return a + (((t ^ (t >>> 14)) >>> 0) / 4294967296) * (b - a); };
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const WORLD = 310;
+const WORLD = 380; // .104 공간 확장: 벽·스폰을 넓혀 광장까지의 전장을 길게
 const isPad = Math.min(innerWidth, innerHeight) > 700 || /iPad|Tablet/i.test(navigator.userAgent);
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' });   // v65 AA
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isPad ? 1.5 : 1.75, Math.sqrt(2100000 / Math.max(1, innerWidth * innerHeight))));
 renderer.shadowMap.enabled = !isPad;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+/* .104 ACES+sRGB는 거인전 색이 씻겨 나가(헤드리스 확인) 적용 보류 — 색 팔레트 재작업과 함께 .105에서 */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf2b879); // 석양 성벽 마을 스킨(원본 이미지 복제 없이 분위기만 재해석)
-scene.fog = new THREE.Fog(0xd98d63, 340, 1350); // 영상처럼 광활하게: 먼 벽·능선이 보이게 안개를 뒤로
-const camera = new THREE.PerspectiveCamera(58, 1, .1, 2000); // 원거리 능선까지
+scene.fog = new THREE.Fog(0xd98d63, 430, 1650); // 영상처럼 광활하게: 먼 벽·능선이 보이게 안개를 뒤로
+const camera = new THREE.PerspectiveCamera(60, 1, .1, 2400); // 원거리 능선까지
 
 /* 마법대결 vfx.js를 그대로 공유 — 거인방어도 같은 스킬 연출(맵/적만 다름) */
 const vfx = createVfx(THREE, scene, { quality: isPad ? 0 : 1, onShake: (v) => { S.shake = Math.min(0.28, Math.max(S.shake, v * .18)); } }); // v67 흔들림 축소
@@ -2319,7 +2320,7 @@ function updateTitans(dt, now) {
     } else {
       t.mode = 'walk'; if (t.pos.y > 0) t.pos.y = Math.max(0, t.pos.y - dt * 11);
       dir = toCenter.clone().normalize();
-      moveSpeed = titanSteer(t, dir, dist > 25 ? t.speed * (.85 + Math.sin(now * .0003 + t.seed) * .18) : 0, dt, now, .8);
+      moveSpeed = titanSteer(t, dir, dist > 25 ? t.speed * (.85 + Math.sin(now * .0003 + t.seed) * .18) * (dist > 170 ? 1.85 : dist > 90 ? 1.3 : 1) : 0, dt, now, .8); // 넓어진 전장: 멀리선 성큼성큼 접근
     }
     t.moveSpeed = moveSpeed;
     // 건물 부수기: 길목 건물을 두 번 때리면 붕괴(1타 균열·기울어짐, 2타 무너짐)
@@ -2731,8 +2732,8 @@ function updatePlayer(dt) {
         if (ph.t >= ph.dur && !S.block) S.phys = null; }
     }
   }
-  if (speed > 30) speedLinesFx(clamp(speed / 70, 0.4, 1), 380); // 빠르게 날면 속도선 (공통 모듈)
-  if (speed > 46) speedLines(true);
+  if (speed > 24) speedLinesFx(clamp(speed / 62, 0.4, 1), 380); // 빠르게 날면 속도선 (공통 모듈)
+  if (speed > 40) speedLines(true);
 
   if (S.wire) {
     // 🪢 v93 베를레 로프 렌더: 시뮬레이션 마디를 그대로 이어 그려요(두 줄은 살짝 어긋나게)
@@ -2793,7 +2794,7 @@ function updatePlayer(dt) {
   }
   camera.lookAt(S.pos.clone().add(V3(0, 2.6 + (S.camPitch - .18) * 15, 0)).addScaledVector(f, 5.5));
   S.cameraKick = Math.max(0, S.cameraKick - dt * 2.1);
-  camera.fov = 58 + clamp(speed * .28, 0, 13) + S.cameraKick * 9; camera.updateProjectionMatrix();
+  camera.fov = 60 + clamp(speed * .42, 0, 19) + S.cameraKick * 11; // .104 총게임식 속도 FOV camera.updateProjectionMatrix();
 }
 
 function updateHud() {

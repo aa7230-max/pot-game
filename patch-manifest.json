@@ -1,7 +1,7 @@
 {
   "version": "2026.12.20.104",
   "count": 54,
-  "total": 6802567,
+  "total": 6802912,
   "note": "핫패치 대상 웹 코드 파일 목록 — tools/make-patch-manifest.py 로 다시 만들어요",
   "files": [
     {"path": "assets/cover/pot-game-cover.svg", "size": 180678, "sha256": "cf26d4111760f929ffce8406476afd58aeb1c5444f04090247e65c09cbe0d731"},
@@ -50,7 +50,7 @@
     {"path": "sw.js", "size": 2616, "sha256": "8da7b42a0dcb6315597155ba47d7ec92453321fac361d51da5cf6e6a57c1fad4"},
     {"path": "titan/index.html", "size": 7983, "sha256": "d0f2a271d69dfa261e8856a10a15da921eaad60dd20bb95bbc1a39902c3ab0f0"},
     {"path": "titan/styles.css", "size": 22849, "sha256": "08ad8dce7bc0a967739f3e00865721c11e3acf99d61ae93e00a6bfb3fd532b42"},
-    {"path": "titan/titan.js", "size": 221839, "sha256": "41170cc436e5ccb2379e6b6d5259deecc6bf4c78fa13279501a8fb842960c3c1"},
+    {"path": "titan/titan.js", "size": 222184, "sha256": "188102f17e44cacde18c7a5f5e9217b58b274181045d7904f558ee9bdc31cc5e"},
     {"path": "vendor/FBXLoader.js", "size": 100686, "sha256": "a5732b0dcdf530ecfd5ff21eb96e9343fc8e40dd75e548730352e6cfb79342b1"},
     {"path": "vendor/GLTFLoader.js", "size": 96550, "sha256": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6"},
     {"path": "vendor/SkeletonUtils.js", "size": 11872, "sha256": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a"},
