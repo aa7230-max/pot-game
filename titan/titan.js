@@ -1,17 +1,17 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.20.92';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.92';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.92';
-import { createVfx } from '../battle/vfx.js?v=2026.12.20.92';
-import { Sfx } from '../battle/audio.js?v=2026.12.20.92';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.92';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.92';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.92';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.92';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.92';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.92';
+import { createHands } from '../battle/gesture.js?v=2026.12.20.93';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.20.93';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.20.93';
+import { createVfx } from '../battle/vfx.js?v=2026.12.20.93';
+import { Sfx } from '../battle/audio.js?v=2026.12.20.93';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.20.93';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.20.93';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.20.93';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.20.93';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.20.93';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.20.93';
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -59,8 +59,8 @@ const flat = (color) => new THREE.MeshBasicMaterial({ color });
 /* 구형 three.min.js에는 CapsuleGeometry가 없어 원통+구로 같은 모양을 만들어요. */
 function capsuleMesh(radius, length, material) {
   const group = new THREE.Group();
-  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 10), material);
-  const top = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), material); top.position.y = length / 2;
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 16), material);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material); top.position.y = length / 2;
   const bottom = top.clone(); bottom.position.y = -length / 2;
   group.add(cyl, top, bottom);
   group.traverse((o) => { if (o.isMesh) o.castShadow = !isPad; });
@@ -86,14 +86,55 @@ function buildTown() {
   }
 
   // 창문 질감은 캔버스로 한 장만 만들어 모든 건물이 공유해요.
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const g = cv.getContext('2d'); g.fillStyle = '#e8dcc4'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#31465c';
-  for (let y = 14; y < 118; y += 28) for (let x = 14; x < 118; x += 28) { g.fillRect(x, y, 15, 18); g.fillStyle = '#ffd98a'; g.fillRect(x + 3, y + 4, 4, 6); g.fillStyle = '#31465c'; }
-  g.strokeStyle = 'rgba(92,58,34,.72)'; g.lineWidth = 5;
-  g.strokeRect(2, 2, 124, 124); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.moveTo(64, 0); g.lineTo(64, 128); g.stroke();
-  g.lineWidth = 3; g.beginPath(); g.moveTo(0, 128); g.lineTo(64, 64); g.lineTo(128, 128); g.stroke();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  // v93 자연스러운 건물: 회반죽 얼룩·돌 기단·목재 골조·창틀/덧문·차양·균열을 한 장에
+  const wallGrad = g.createLinearGradient(0, 0, 0, 256);
+  wallGrad.addColorStop(0, '#efe0c2'); wallGrad.addColorStop(.72, '#e2cda6'); wallGrad.addColorStop(1, '#b99f7c');
+  g.fillStyle = wallGrad; g.fillRect(0, 0, 256, 256);
+  let _ts = 1234567; const trnd = () => { _ts = (_ts * 1103515245 + 12345) & 0x7fffffff; return _ts / 0x7fffffff; };
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + trnd() * 90 | 0},${88 + trnd() * 60 | 0},${50 + trnd() * 40 | 0},${.05 + trnd() * .10})`;
+    g.beginPath(); g.ellipse(trnd() * 256, trnd() * 256, 2 + trnd() * 13, 1 + trnd() * 6, trnd() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 46; i++) { g.strokeStyle = `rgba(96,70,44,${.10 + trnd() * .16})`; g.lineWidth = 1;
+    g.beginPath(); let x = trnd() * 256, y = trnd() * 200; g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { x += (trnd() - .5) * 22; y += 8 + trnd() * 16; g.lineTo(x, y); } g.stroke(); }   // 잔균열
+  g.fillStyle = '#8d7a63'; g.fillRect(0, 226, 256, 30);                       // 돌 기단
+  for (let x = 0; x < 256; x += 32) { g.fillStyle = `rgba(${105 + trnd() * 40 | 0},${88 + trnd() * 30 | 0},66,.85)`;
+    g.beginPath(); g.ellipse(x + 16, 241, 17, 12, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(60,44,28,.55)'; g.stroke(); }
+  g.fillStyle = 'rgba(92,58,34,.88)';                                          // 목재 골조(불규칙)
+  [0, 84, 170, 250].forEach((x) => g.fillRect(x, 0, 7, 226));
+  [0, 74, 150, 220].forEach((y) => g.fillRect(0, y, 256, 7));
+  g.save(); g.translate(128, 112); g.rotate(.62); g.fillRect(-150, -3, 300, 6); g.restore();
+  g.save(); g.translate(128, 112); g.rotate(-.62); g.fillRect(-150, -3, 300, 6); g.restore();
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const x = 22 + c * 86, y = 18 + r * 76, lit = trnd() < .42;
+    g.fillStyle = '#5a3d26'; g.fillRect(x - 4, y - 4, 40, 48);                 // 창틀
+    const wg = g.createLinearGradient(x, y, x + 32, y + 40);
+    wg.addColorStop(0, lit ? '#ffe3a1' : '#7fa6bd'); wg.addColorStop(.55, lit ? '#e8a94e' : '#31465c'); wg.addColorStop(1, lit ? '#b96a2e' : '#1d2c3c');
+    g.fillStyle = wg; g.fillRect(x, y, 32, 40);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(x + 4, y + 40); g.lineTo(x + 18, y); g.lineTo(x + 26, y); g.lineTo(x + 12, y + 40); g.fill();
+    g.strokeStyle = '#4a3220'; g.lineWidth = 3; g.strokeRect(x, y, 32, 40);
+    g.beginPath(); g.moveTo(x + 16, y); g.lineTo(x + 16, y + 40); g.moveTo(x, y + 20); g.lineTo(x + 32, y + 20); g.stroke();
+    g.fillStyle = ['#7a4a3a', '#4a6b52', '#54677d'][(r + c) % 3];               // 덧문
+    g.fillRect(x - 13, y, 9, 40); g.fillRect(x + 36, y, 9, 40);
+    g.fillStyle = '#6b4a2b'; g.fillRect(x - 6, y + 44, 44, 5);                 // 창턱+화분
+    g.fillStyle = '#5f9b52'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + 3 + k * 7, y + 43, 4.5, 0, 7); g.fill(); }
+    g.fillStyle = ['#c65b4e', '#e8a0b4', '#f2d06b'][(r * 3 + c) % 3];
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + 6 + k * 8, y + 40, 2.6, 0, 7); g.fill(); }
+  }
   const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8; tex.encoding = THREE.sRGBEncoding; tex.repeat.set(1, 3);   // 높은 건물에서 창이 늘어나지 않게 층 반복
+  // 지붕 기와 질감
+  const rcv = document.createElement('canvas'); rcv.width = rcv.height = 128;
+  const rg = rcv.getContext('2d'); rg.fillStyle = '#a85a3c'; rg.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 16) for (let x = -16; x < 128; x += 16) {
+    const off = (y / 16 % 2) * 8;
+    const grad = rg.createLinearGradient(x + off, y, x + off + 16, y);
+    grad.addColorStop(0, 'rgba(60,26,16,.55)'); grad.addColorStop(.5, 'rgba(255,205,160,.28)'); grad.addColorStop(1, 'rgba(60,26,16,.55)');
+    rg.fillStyle = grad; rg.beginPath(); rg.arc(x + off + 8, y + 16, 9, Math.PI, 0); rg.fill();
+    rg.strokeStyle = 'rgba(70,32,18,.6)'; rg.stroke();
+  }
+  const roofTex = new THREE.CanvasTexture(rcv); roofTex.wrapS = roofTex.wrapT = THREE.RepeatWrapping; roofTex.repeat.set(3, 2); roofTex.anisotropy = 8;
 
   const spots = [];
   // 건물 사이를 넓게: 링 간격 31m, 건물 폭 10~16m, 개수를 줄여 와이어·비행 길이 시원하게 열려요.
@@ -107,8 +148,14 @@ function buildTown() {
       spots.push({ x, z, w: srand(10, 16), d: srand(10, 16), h: srand(20, 50 + ring * 2), rot: srand(-.14, .14) + (srand(0,1) < .5 ? 0 : Math.PI / 2) });
     }
   }
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: .92 }), spots.length);
-  const roof = new THREE.InstancedMesh(new THREE.ConeGeometry(.78, .32, 4), mat(0x9b4f35), spots.length);
+  const bodyGeo = new THREE.BoxGeometry(1, 1, 1, 2, 4, 2);
+  { const pa = bodyGeo.attributes.position;   // v93 완벽한 직육면체 대신 살짝 배부르고 비틀린 벽
+    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      const bulge = 1 + Math.sin((y + .5) * Math.PI) * .018;
+      pa.setXYZ(i, x * bulge + Math.sin(y * 5.1 + z * 3.3) * .006, y, z * bulge + Math.cos(y * 4.3 + x * 3.7) * .006); }
+    bodyGeo.computeVertexNormals(); }
+  const body = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: .94 }), spots.length);
+  const roof = new THREE.InstancedMesh(new THREE.ConeGeometry(.78, .32, 4), new THREE.MeshStandardMaterial({ map: roofTex, roughness: .95 }), spots.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = V3(), p = V3();
   const colors = [0xf2e3c2, 0xe7cfae, 0xd8c7a8, 0xf0d2b8, 0xe3d7bd, 0xcdbb9d];
   spots.forEach((b, i) => {
@@ -139,6 +186,23 @@ function buildTown() {
   });
   townMeshes.chimney = chimney; townMeshes.banner = banner;
   scene.add(chimney, banner);
+  // v93 처마·돌기단·차양: 각진 상자에 층과 그늘을 줘 도형 느낌을 줄여요 (인스턴스 3번)
+  const eave = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .55, 1), mat(0x6b4a2b), spots.length);
+  const base = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0x8d7a63), spots.length);
+  const awning = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .14, 1), new THREE.MeshStandardMaterial({ roughness: .9 }), spots.length);
+  spots.forEach((b, i) => {
+    e.set(0, b.rot, 0); q.setFromEuler(e);
+    p.set(b.x, b.h - .2, b.z); s.set(b.w * 1.14, 1, b.d * 1.14); m.compose(p, q, s); eave.setMatrixAt(i, m);
+    p.set(b.x, 1.1, b.z); s.set(b.w * 1.07, 2.2, b.d * 1.07); m.compose(p, q, s); base.setMatrixAt(i, m);
+    const fx = Math.sin(b.rot), fz = Math.cos(b.rot);
+    e.set(.42, b.rot, 0); q.setFromEuler(e);
+    p.set(b.x + fx * (b.d / 2 + 1.1), Math.min(6.4, b.h * .34), b.z + fz * (b.d / 2 + 1.1));
+    s.set(b.w * .62, 1, 2.6); m.compose(p, q, s); awning.setMatrixAt(i, m);
+    awning.setColorAt(i, new THREE.Color([0xa33b32, 0x2f6b46, 0x315f8a, 0xd9a441][i % 4]));
+  });
+  eave.castShadow = base.receiveShadow = !isPad;
+  scene.add(eave, base, awning);
+  townMeshes.eave = eave; townMeshes.base = base; townMeshes.awning = awning;
   // 🎨 맵 조화: 건물 모서리 먹선(병합 1번)+바닥 접지 그림자(인스턴스 1번)로 라인과 같은 세계로
   const edgeLines = mergedBoxEdges(THREE, spots.map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, ry: b.rot })), inkTone(0xd98d63, 0x6f9a52), 0.20);
   scene.add(edgeLines); townMeshes.edgeLines = edgeLines;
@@ -254,7 +318,14 @@ function setBuildingVisual(b) {
     else { p.set(b.x, (stage ? b.h * .84 : b.h) - 4.5, b.z + b.d / 2 + .12); s.set(1, 1, 1); }
     m.compose(p, q, s); townMeshes.banner.setMatrixAt(i / 3, m);
   }
-  for (const mesh of [townMeshes.body, townMeshes.roof, townMeshes.chimney, townMeshes.banner]) {
+  for (const key of ['eave', 'awning']) { const mesh = townMeshes[key]; if (!mesh) continue;
+    if (b.destroyed) { const mm = new THREE.Matrix4().compose(V3(b.x, -20, b.z), new THREE.Quaternion(), V3(.001, .001, .001)); mesh.setMatrixAt(i, mm); }
+    else { const fx = Math.sin(b.rot), fz = Math.cos(b.rot);
+      if (key === 'eave') { e.set(0, b.rot, 0); q.setFromEuler(e); p.set(b.x, (stage ? b.h * .84 : b.h) - .2, b.z); s.set(b.w * 1.14, 1, b.d * 1.14); }
+      else { e.set(.42, b.rot, 0); q.setFromEuler(e); p.set(b.x + fx * (b.d / 2 + 1.1), Math.min(6.4, b.h * .34), b.z + fz * (b.d / 2 + 1.1)); s.set(b.w * .62, 1, 2.6); }
+      m.compose(p, q, s); mesh.setMatrixAt(i, m); }
+  }
+  for (const mesh of [townMeshes.body, townMeshes.roof, townMeshes.chimney, townMeshes.banner, townMeshes.eave, townMeshes.awning]) {
     if (!mesh) continue;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -403,28 +474,84 @@ if (charStyle() === 'line') {   // ✏️ 라인 졸라맨 + 쌍칼 유지, 망�
 })();
 
 /* 와이어 두 줄 — 직선이 아니라 장력에 따라 처지고 흔들리는 곡선(각 9구간) */
-const WIRE_SEG = 9;
+const WIRE_SEG = 18;   // v93 베를레 로프 구간
 const wireGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: WIRE_SEG * 4 }, () => V3()));
 const wireLine = new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({ color: 0x2b2b2b, transparent: true, opacity: .9 }));
 wireLine.frustumCulled = false; wireLine.visible = false; scene.add(wireLine);
 const anchorMark = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), flat(0xffdd55));
+/* 🪢 v93 스파이더맨식 와이어: 베를레 로프 시뮬레이션 — 줄이 실제로 휘고 늦게 따라와요.
+   양끝(허리·앵커)은 고정, 중간 마디는 중력·관성·조향 입력에 밀려 곡선이 생겨요. */
+const rope = { pts: [], prev: [], anchor: null };
+function ropeReset(hip, anchor) {
+  rope.pts = []; rope.prev = []; rope.anchor = anchor.clone();
+  for (let i = 0; i <= WIRE_SEG; i++) { const pt = hip.clone().lerp(anchor, i / WIRE_SEG);
+    pt.y -= Math.sin(i / WIRE_SEG * Math.PI) * hip.distanceTo(anchor) * .06; rope.pts.push(pt); rope.prev.push(pt.clone()); }
+}
+function ropeStep(dt, hip, anchor, steer, restLen) {
+  if (!rope.pts.length || !rope.anchor || rope.anchor.distanceTo(anchor) > 2.5) ropeReset(hip, anchor);
+  const sub = 2, h = Math.min(dt, .033) / sub;
+  for (let step = 0; step < sub; step++) {
+    for (let i = 1; i < WIRE_SEG; i++) {
+      const pt = rope.pts[i], pr = rope.prev[i];
+      const vx = (pt.x - pr.x) * .94, vy = (pt.y - pr.y) * .94, vz = (pt.z - pr.z) * .94;
+      pr.copy(pt);
+      const w = Math.sin(i / WIRE_SEG * Math.PI);   // 가운데가 가장 많이 휘어요
+      pt.x += vx + steer.x * w * h * h; pt.y += vy + (-21 + steer.y * w) * h * h; pt.z += vz + steer.z * w * h * h;
+    }
+    rope.pts[0].copy(hip); rope.prev[0].copy(hip);
+    rope.pts[WIRE_SEG].copy(anchor); rope.prev[WIRE_SEG].copy(anchor);
+    const segLen = Math.max(.2, restLen / WIRE_SEG);
+    for (let it = 0; it < 3; it++) {
+      rope.pts[0].copy(hip); rope.pts[WIRE_SEG].copy(anchor);
+      for (let i = 0; i < WIRE_SEG; i++) {
+        const a = rope.pts[i], b = rope.pts[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const d = Math.max(.0001, Math.hypot(dx, dy, dz)), diff = (d - segLen) / d;
+        const wa = i === 0 ? 0 : .5, wb = i + 1 === WIRE_SEG ? 0 : .5, tot = wa + wb || 1;
+        a.x += dx * diff * (wa / tot); a.y += dy * diff * (wa / tot); a.z += dz * diff * (wa / tot);
+        b.x -= dx * diff * (wb / tot); b.y -= dy * diff * (wb / tot); b.z -= dz * diff * (wb / tot);
+      }
+    }
+  }
+  // 줄이 얼마나 휘었는지 (직선 대비 가운데 처짐) — 테스트·체감 지표
+  const mid = rope.pts[WIRE_SEG >> 1], straight = hip.clone().lerp(anchor, .5);
+  S.wireBend = +mid.distanceTo(straight).toFixed(2);
+}
 anchorMark.visible = false; scene.add(anchorMark);
 
 /* ---------- 거인: 절차적 몸 + 붉은 목덜미 약점 ---------- */
 const titans = [];
+let _skinTex = null;
+function titanSkinTex() {   // v93 거인 피부: 얼룩·핏줄·잔주름 (캔버스 1장 공유, 파일 0)
+  if (_skinTex) return _skinTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d'); g.fillStyle = '#c9a184'; g.fillRect(0, 0, 256, 256);
+  let sd = 987654; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  for (let i = 0; i < 1100; i++) { g.fillStyle = `rgba(${120 + rnd() * 90 | 0},${70 + rnd() * 55 | 0},${45 + rnd() * 40 | 0},${.06 + rnd() * .13})`;
+    g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 3 + rnd() * 20, 2 + rnd() * 9, rnd() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(122,44,38,${.18 + rnd() * .3})`; g.lineWidth = .8 + rnd() * 1.8;
+    g.beginPath(); let x = rnd() * 256, y = rnd() * 256; g.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += (rnd() - .5) * 46; y += (rnd() - .3) * 34; g.lineTo(x, y); } g.stroke(); }   // 핏줄
+  for (let i = 0; i < 130; i++) { g.strokeStyle = `rgba(90,58,40,${.10 + rnd() * .16})`; g.lineWidth = 1;
+    const x = rnd() * 256, y = rnd() * 256; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y + 4, x + 30, y - 2); g.stroke(); }   // 주름
+  _skinTex = new THREE.CanvasTexture(cv); _skinTex.wrapS = _skinTex.wrapT = THREE.RepeatWrapping; _skinTex.anisotropy = 4;
+  return _skinTex;
+}
 function buildTitan(scale = 1, kind = 0) {
   const root = new THREE.Group();
-  const skin = mat([0xb97a5c, 0xa96a52, 0xc08a66, 0x8f7a68][kind % 4], 1); // 어둡고 거친 피부
+  const skin = new THREE.MeshStandardMaterial({ map: titanSkinTex(), color: [0xc98a68, 0xb97a5c, 0xd09a72, 0xa08a72][kind % 4], roughness: .96 }); // v93 얼룩·핏줄 피부 질감
   const dark = mat(0x4a3428, 1);
   const H = 17 * scale;
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(2.5 * scale, 12, 9), skin); hips.position.y = H * .48; root.add(hips);
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(2.5 * scale, 20, 14), skin); hips.scale.set(1.08, .92, .82); hips.position.y = H * .48; root.add(hips);
   const torso = capsuleMesh(2.55 * scale, 4.8 * scale, skin);
   torso.position.y = H * .68; torso.scale.z = .72; torso.rotation.x = .16; // 앞으로 굽은 위협 자세 torso.castShadow = !isPad; root.add(torso);
   const head = new THREE.Group(); head.position.y = H * .94; root.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(1.85 * scale, 16, 12), skin);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(1.85 * scale, 24, 18), skin);
   skull.scale.set(.88, 1.08, .95); skull.castShadow = !isPad; head.add(skull);
-  const jaw = new THREE.Mesh(new THREE.BoxGeometry(2.1 * scale, .75 * scale, 1.5 * scale), skin);
-  jaw.position.set(0, -1.25 * scale, .55 * scale); head.add(jaw);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(1.15 * scale, 18, 12), skin);   // v93 각진 턱 → 둥근 턱
+  jaw.scale.set(.95, .55, .85); jaw.position.set(0, -1.3 * scale, .5 * scale); head.add(jaw);
+  for (const side of [-1, 1]) { const cheek = new THREE.Mesh(new THREE.SphereGeometry(.62 * scale, 14, 10), skin);
+    cheek.scale.set(.8, 1, .7); cheek.position.set(side * 1.05 * scale, -.55 * scale, 1.05 * scale); head.add(cheek); }
   const mouth = new THREE.Mesh(new THREE.BoxGeometry(1.9 * scale, .62 * scale, .18 * scale), flat(0x2a0d0d));
   mouth.position.set(0, -.82 * scale, 1.62 * scale); head.add(mouth);
   for (let i = 0; i < 7; i++) { // 들쭉날쭉한 이빨
@@ -433,24 +560,29 @@ function buildTitan(scale = 1, kind = 0) {
     const tooth2 = tooth.clone(); tooth2.position.y = -.66 * scale; tooth2.rotation.x = 0; tooth2.scale.y = .7; head.add(tooth2);
   }
   for (const side of [-1, 1]) { // 찡그린 눈썹
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(.95 * scale, .22 * scale, .2 * scale), dark);
-    brow.position.set(side * .62 * scale, .72 * scale, 1.66 * scale); brow.rotation.z = side * -.5; head.add(brow);
+    const brow = capsuleMesh(.16 * scale, .72 * scale, dark);   // v93 둥근 눈썹
+    brow.position.set(side * .62 * scale, .72 * scale, 1.66 * scale); brow.rotation.z = Math.PI / 2 + side * -.5; head.add(brow);
   }
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.30 * scale, 10, 8), flat(0xff1a1a)); // 항상 붉게 빛나는 눈
     eye.position.set(side * .62 * scale, .25 * scale, 1.62 * scale); head.add(eye);
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(.38 * scale, 1.25 * scale, 7), skin);
-    ear.position.set(side * 1.72 * scale, .15 * scale, 0); ear.rotation.z = side * -1.25; head.add(ear);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(.55 * scale, 14, 10), skin);   // v93 뾰족 귀 → 둥근 귀
+    ear.scale.set(.45, 1.25, .8); ear.position.set(side * 1.68 * scale, .1 * scale, 0); ear.rotation.z = side * -.35; head.add(ear);
   }
   const hair = new THREE.Mesh(new THREE.SphereGeometry(1.92 * scale, 14, 8, 0, Math.PI * 2, 0, Math.PI * .48), dark);
   hair.position.y = .28 * scale; head.add(hair);
-  const nape = new THREE.Mesh(new THREE.BoxGeometry(2.25 * scale, 1.15 * scale, .42 * scale),
+  const nape = new THREE.Mesh(new THREE.SphereGeometry(1.15 * scale, 18, 12),   // v93 둥근 목덜미 약점
     new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: .92 }));
+  nape.scale.set(1.05, .55, .35);
   nape.position.set(0, -.72 * scale, -1.72 * scale); head.add(nape);
   for (let i = 0; i < 3; i++) {
     const stripe = new THREE.Mesh(new THREE.TorusGeometry((2.35 - i * .28) * scale, .10 * scale, 5, 22), mat(0x9b4a3a, 1));
     stripe.position.y = H * (.60 + i * .09); stripe.rotation.x = Math.PI / 2; stripe.scale.z = .72; root.add(stripe);
   }
+  for (const side of [-1, 1]) { const pec = new THREE.Mesh(new THREE.SphereGeometry(1.35 * scale, 16, 12), skin);
+    pec.scale.set(1, .78, .55); pec.position.set(side * 1.25 * scale, H * .745, 1.55 * scale); root.add(pec); }   // v93 가슴 근육
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(2.05 * scale, 18, 14), skin);
+  belly.scale.set(1.02, 1.1, .78); belly.position.set(0, H * .575, .55 * scale); root.add(belly);
   const napeRing = new THREE.Mesh(new THREE.TorusGeometry(1.55 * scale, .09 * scale, 6, 28), flat(0xffdd55));
   napeRing.position.copy(nape.position); napeRing.position.z -= .18 * scale; head.add(napeRing);
 
@@ -494,10 +626,14 @@ function buildTitan(scale = 1, kind = 0) {
   const limbs = { arms: [], legs: [], elbows: [], knees: [] };
   for (const side of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(side * 3.0 * scale, H * .79, 0); root.add(arm);
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(1.18 * scale, 16, 12), skin);
+    shoulder.scale.set(1, 1.15, 1); shoulder.position.y = -.6 * scale; arm.add(shoulder);
     const upper = capsuleMesh(.78 * scale, 5.6 * scale, skin);
+    const bicep = new THREE.Mesh(new THREE.SphereGeometry(.95 * scale, 16, 12), skin);
+    bicep.scale.set(.9, 1.5, .9); bicep.position.y = -2.2 * scale; arm.add(bicep);
     upper.position.y = -3.1 * scale; upper.castShadow = !isPad; arm.add(upper);
     const elbow = new THREE.Group(); elbow.position.y = -6.0 * scale; arm.add(elbow); limbs.elbows.push(elbow);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(1.05 * scale, 10, 8), skin);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(1.05 * scale, 18, 14), skin);
     hand.position.y = -.4 * scale; hand.scale.set(1, 1.25, 1); elbow.add(hand);
     for (let f = 0; f < 4; f++) { const claw = new THREE.Mesh(new THREE.ConeGeometry(.17 * scale, 1.85 * scale, 6), mat(0xe8dcc4, .6));
       claw.position.set((-0.55 + f * .37) * scale, -2.05 * scale, .25 * scale); claw.rotation.x = Math.PI; elbow.add(claw); }
@@ -505,10 +641,14 @@ function buildTitan(scale = 1, kind = 0) {
 
     const leg = new THREE.Group(); leg.position.set(side * 1.35 * scale, H * .48, 0); root.add(leg);
     const thigh = capsuleMesh(.92 * scale, 4.7 * scale, skin);
+    const quad = new THREE.Mesh(new THREE.SphereGeometry(1.12 * scale, 16, 12), skin);
+    quad.scale.set(.92, 1.55, .92); quad.position.y = -2.6 * scale; leg.add(quad);
     thigh.position.y = -3.4 * scale; thigh.castShadow = !isPad; leg.add(thigh);
     const knee = new THREE.Group(); knee.position.y = -6.6 * scale; leg.add(knee); limbs.knees.push(knee);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(1.5 * scale, .65 * scale, 2.7 * scale), skin);
-    foot.position.set(0, -.5 * scale, .65 * scale); knee.add(foot);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(1.05 * scale, 16, 12), skin);   // v93 각진 발 → 둥근 발+발가락
+    foot.scale.set(.72, .38, 1.35); foot.position.set(0, -.55 * scale, .7 * scale); knee.add(foot);
+    for (let f = 0; f < 4; f++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(.24 * scale, 10, 8), skin);
+      toe.scale.set(1, .7, 1.3); toe.position.set((-0.48 + f * .32) * scale, -.72 * scale, 2.0 * scale); knee.add(toe); }
     limbs.legs.push(leg);
   }
   if (kind % 4 === 3) { // 네 팔 거인: 작은 팔 한 쌍이 더 달려요
@@ -1980,7 +2120,7 @@ function updatePlayer(dt) {
       toast('🏠 하늘 레일 도착!'); updateHud();
     }
   }
-  S.vel.addScaledVector(move, (airborne ? 20 : 42) * dt * (gathering ? .25 : 1) * ((S.runHeld||S.keys.ShiftLeft||S.keys.ShiftRight) && !airborne ? 1.85 : 1)); // v69 달리기 버튼
+  S.vel.addScaledVector(move, (airborne ? 20 : 42) * (S.wire && !S.flyTarget ? .32 : 1) * dt * (gathering ? .25 : 1) * ((S.runHeld||S.keys.ShiftLeft||S.keys.ShiftRight) && !airborne ? 1.85 : 1)); // v69 달리기 버튼
 
   if (S.wire) {
     const hip = S.pos.clone().add(V3(0, 1.2, 0));
@@ -2000,11 +2140,16 @@ function updatePlayer(dt) {
       } else {
         S.vel.addScaledVector(radial, stretch * 1.1 * dt);   // 느슨할 때는 약하게만
       }
-      // 옆 입력은 접선 방향으로만 밀어 스윙을 키워요(줄을 거슬러 당기지 않음)
+      // 🕷️ v93 스파이더맨 조향: 방향키/조이스틱이 진자 궤도를 휘게 해요
+      //   좌우 = 접선으로 밀며 속도 방향을 앵커 축 둘레로 회전(곡선 궤도), 앞 = 스윙 펌핑+줄 감기, 뒤 = 브레이크+줄 풀기
+      S.wireSteer = { x: +ix.toFixed(2), z: +iz.toFixed(2) };
       const tangent = right.clone().addScaledVector(radial, -right.dot(radial));
-      if (tangent.lengthSq() > .01) S.vel.addScaledVector(tangent.normalize(), ix * 21 * dt);
+      if (tangent.lengthSq() > .01) S.vel.addScaledVector(tangent.normalize(), ix * 38 * dt);
       const fwdTangent = f.clone().addScaledVector(radial, -f.dot(radial));
-      if (fwdTangent.lengthSq() > .01) S.vel.addScaledVector(fwdTangent.normalize(), iz * 9 * dt);
+      if (fwdTangent.lengthSq() > .01) S.vel.addScaledVector(fwdTangent.normalize(), iz * (iz > 0 ? 27 : 15) * dt);
+      if (ix) { const q = new THREE.Quaternion().setFromAxisAngle(radial, -ix * dt * .62); S.vel.applyQuaternion(q); }   // 궤도가 옆으로 휘어요
+      if (iz > 0) S.wireLen = Math.max(7, S.wireLen - iz * 7.5 * dt);        // 앞으로: 줄 감아 가속
+      else if (iz < 0) S.wireLen = Math.min(90, S.wireLen - iz * 11 * dt);   // 뒤로: 줄 풀어 크게 흔들기
       S.wirePhase += dt * (2.2 + Math.abs(S.wireTension) * 5);
     } else if (dist > 4) S.vel.addScaledVector(radial, 38 * dt);
     if (S.flyTarget) {
@@ -2112,22 +2257,23 @@ function updatePlayer(dt) {
   if (speed > 46) speedLines(true);
 
   if (S.wire) {
-    // 곡선 와이어: 느슨하면 처지고(sag), 팽팽하면 곧게 + 미세 진동. 두 줄이 서로 다른 위상으로 흔들려요.
+    // 🪢 v93 베를레 로프 렌더: 시뮬레이션 마디를 그대로 이어 그려요(두 줄은 살짝 어긋나게)
     const a = wireGeo.attributes.position.array;
-    const slack = clamp(1 - Math.max(0, S.wireTension || 0), .08, 1);
     const sideVec = V3(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+    const hipC = S.pos.clone().add(V3(0, 1.05, 0));
+    const steerV = right.clone().multiplyScalar((S.wireSteer ? S.wireSteer.x : 0) * 260)
+      .addScaledVector(f, (S.wireSteer ? S.wireSteer.z : 0) * 170);
+    steerV.y = clamp(S.vel.y, -30, 30) * 1.6;
+    const rest = Math.max(hipC.distanceTo(S.wire), (S.wireLen || hipC.distanceTo(S.wire)) * 1.04);
+    ropeStep(dt, hipC, S.wire, steerV, rest);
     let ptr = 0;
     for (let w = 0; w < 2; w++) {
-      const hip = S.pos.clone().addScaledVector(sideVec, w ? .45 : -.45).add(V3(0, 1.05, 0));
-      const mid = hip.clone().lerp(S.wire, .5);
-      mid.y -= slack * clamp(hip.distanceTo(S.wire) * .11, .4, 5.2);
-      mid.addScaledVector(sideVec, Math.sin(S.wirePhase * 2.1 + w * 2.4) * slack * 1.15);
-      mid.x += Math.sin(S.wirePhase * 3.7 + w) * slack * .35;
-      let prev = hip;
-      for (let i = 1; i <= WIRE_SEG; i++) {
-        const t = i / WIRE_SEG;
-        const pt = hip.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * (1 - t) * t).addScaledVector(S.wire, t * t);
-        a.set([prev.x, prev.y, prev.z, pt.x, pt.y, pt.z], ptr); ptr += 6; prev = pt;
+      const off = sideVec.clone().multiplyScalar(w ? .42 : -.42);
+      for (let i = 0; i < WIRE_SEG; i++) {
+        const p0 = rope.pts[i], p1 = rope.pts[i + 1];
+        const fade0 = Math.sin(i / WIRE_SEG * Math.PI), fade1 = Math.sin((i + 1) / WIRE_SEG * Math.PI);
+        a.set([p0.x + off.x * (1 - fade0 * .7), p0.y, p0.z + off.z * (1 - fade0 * .7),
+               p1.x + off.x * (1 - fade1 * .7), p1.y, p1.z + off.z * (1 - fade1 * .7)], ptr); ptr += 6;
       }
     }
     wireGeo.attributes.position.needsUpdate = true;
@@ -2464,6 +2610,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, slash, dash, spawnTitan, voiceCommand, castSkill, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, nearestTitan, hurtTitan, WORLD };
+window.TitanDebug = { STAGES, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, slash, dash, spawnTitan, voiceCommand, castSkill, beginTitanCharge, releaseTitanCharge, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, nearestTitan, hurtTitan, WORLD };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);

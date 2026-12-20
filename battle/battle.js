@@ -6,23 +6,23 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.92';
-import { createVoice } from './voice.js?v=2026.12.20.92';
-import { createVfx } from './vfx.js?v=2026.12.20.92';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.92';
-import { createHands } from './gesture.js?v=2026.12.20.92';
-import { Sfx } from './audio.js?v=2026.12.20.92';
-import { createCompass } from './radar.js?v=2026.12.20.92';
-import { createAtmos } from './atmos.js?v=2026.12.20.92';
-import { createWeaveHands } from './weave.js?v=2026.12.20.92';
-import { createNoTouch } from './notouch.js?v=2026.12.20.92';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.92';
-import { createLineFoe } from './linefoe.js?v=2026.12.20.92';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.92';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.92';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.92';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.92';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.92';   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.20.93';
+import { createVoice } from './voice.js?v=2026.12.20.93';
+import { createVfx } from './vfx.js?v=2026.12.20.93';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.20.93';
+import { createHands } from './gesture.js?v=2026.12.20.93';
+import { Sfx } from './audio.js?v=2026.12.20.93';
+import { createCompass } from './radar.js?v=2026.12.20.93';
+import { createAtmos } from './atmos.js?v=2026.12.20.93';
+import { createWeaveHands } from './weave.js?v=2026.12.20.93';
+import { createNoTouch } from './notouch.js?v=2026.12.20.93';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.20.93';
+import { createLineFoe } from './linefoe.js?v=2026.12.20.93';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.20.93';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.20.93';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.20.93';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.20.93';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.20.93';   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -321,6 +321,17 @@ body.mb-open #intro,body.mb-open #toast,body.mb-open #load,body.mb-open #bPadAtk
 #mb-basic.tap{animation:mbTap .28s ease-out}
 @keyframes mbTap{0%{transform:scale(.86)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
 #mb-basic small{position:absolute;left:0;right:0;bottom:4px;font-size:7.5px;font-weight:900;opacity:.85}
+#mb-skillpick{position:absolute;right:calc(var(--pad) + 2px);bottom:calc(var(--pad) + var(--basic) + 58px);z-index:14;display:none;width:min(292px,86vw);padding:8px;border-radius:18px;background:rgba(10,18,32,.86);border:1.5px solid rgba(159,228,255,.65);box-shadow:0 12px 30px rgba(0,0,0,.45);backdrop-filter:blur(9px);color:#fff8ea}
+#mb-skillpick.on{display:block}
+#mb-skillpick h4{margin:0 2px 6px;font-size:12px;font-weight:900}
+#mb-skillpick p{margin:0 2px 7px;font-size:10px;font-weight:700;opacity:.85;line-height:1.35}
+#mb-skillpick .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#mb-skillpick button{min-height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.09);color:#fff8ea;font-family:inherit;font-weight:900;font-size:10px;line-height:1.15;padding:4px 2px;touch-action:none}
+#mb-skillpick button b{display:block;font-size:17px;line-height:1.1}
+#mb-skillpick button.cur{border-color:#ffe28a;background:rgba(255,211,77,.24)}
+#mb-skillpick button.hov{transform:scale(1.07);border-color:#9fe4ff;background:rgba(87,182,255,.38);box-shadow:0 0 14px rgba(127,224,255,.75)}
+#mb-skillpick button.lock{opacity:.45;filter:grayscale(.8)}
+#mb.left #mb-skillpick{right:auto;left:calc(var(--pad) + 2px)}
 /* ✋ 왼쪽 위 통합 컨트롤 — 작은 버튼 하나(✋ ON/OFF)만 떠 있고, 누르면 그 아래로 반투명 패널이 열려요.
    손 조작 켜기/끄기 · 1인칭 · 얼굴 시선 · 시선 초기화 · 소리 · 오른손/왼손 모드 · 가이드 보이기/가리기 · 투명도가 모두 이 패널 하나에 모여 있어요. */
 #mb-hubcol{position:absolute;left:12px;top:98px;z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(58vw,214px)}
@@ -852,7 +863,7 @@ function ensureDom() {
         <button id="mb-melee" title="🐾 때리기 — 톡 누르면 연속 할퀴기 · 꾹 누르면 강타 (R)"><span class="chg"></span>🐾<small>때리기</small></button>
       </div>
       <div id="mb-skillwrap">
-        <button id="mb-basic" title="⚡ 졸트라크 — 톡=하늘색 빔, 길게=차징 대폭발 (B)"><span class="en2"></span><span id="mb-basic-em">⚡</span><small id="mb-basic-label">졸트라크</small></button>
+        <button id="mb-basic" title="⚡ 졸트라크 — 톡=발동, 짧게 눌러 차징, 길게(0.45초) 누르면 스킬 선택 (B)"><span class="en2"></span><span id="mb-basic-em">⚡</span><small id="mb-basic-label">졸트라크</small></button>
         <button id="mb-gather" title="꾹 누르면 기를 모아요 (G)">🔋<small>기모으기</small></button>
         <button id="mb-dash" title="대시 (V) — 가장 많이 쓰는 버튼이라 오른엄지 자리 · 공중에서는 빠르게 날아가요">💨<small>대시</small><span class="cd"></span></button>
       </div>
@@ -863,6 +874,7 @@ function ensureDom() {
       <button id="mb-land" title="빠른 착륙 — 공중에서 누르면 바로 내려와요 (H)">🛬<small>착륙</small></button>
       <button id="mb-mic" title="음성 공격 — 결계, 1번부터 13번, 영역전개"><i id="mb-mic-dot"></i>🎙️</button>
     </div>
+    <div id="mb-skillpick" aria-label="스킬 선택"><h4>🎯 스킬 고르기</h4><p>손가락을 밀어 고르고 떼면 이 버튼에 장착돼요. 그 뒤 톡 누르면 발동, 짧게 누르면 차징해요. 음성 없이 바꿔가며 쓸 수 있어요.</p><div class="grid"></div></div>
     <div id="mb-charge"><b></b><div><i></i></div><small></small></div>
     <div id="mb-combo"></div>
     <div id="mb-arrow" title="상대 쪽"><i></i>⚔</div>
@@ -1239,15 +1251,43 @@ function ensureDom() {
   });
   // ⚡ 기본 전격 — 톡 누르면 바로, 꾹 누르면 차징
   const bb = el('mb-basic');
+  // 🎯 v93: 톡/짧게=발동·차징, 0.45초 가만히 길게=스킬 선택판(밀어 고르고 떼면 장착)
   const bDown = (e) => { e.preventDefault(); e.stopPropagation(); try { bb.setPointerCapture(e.pointerId); } catch (err) { }
-    if (B.selectedSkill) { // v70 고른 기술 차징 — 길게 누를수록 세게, 떼면 발동
+    if (B.pickOpen) { closeSkillPick(); return; }
+    B.pickHold = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, open: false, timer: 0 };
+    B.pickHold.timer = setTimeout(() => {
+      if (!B.pickHold || B.pickHold.pid !== e.pointerId) return;
+      if (B.pull && B.pull.on) return;                    // 당겨 조준 중엔 선택판 대신 사거리 조준
+      B.pickHold.open = true;
+      if (B.atkChg) { cancelAnimationFrame(B.atkChg.raf); B.atkChg = null; }
+      if (B.basicChg) B.basicChg = null;                  // 차징은 취소하고 선택으로 전환
+      bb.classList.remove('chg'); bb.style.setProperty('--lv', '0');
+      endPullVisual(); hideAim();
+      openSkillPick();
+    }, PICK_HOLD_MS);
+    if (B.selectedSkill) { // 장착 스킬 차징 — 짧게 누를수록 세게, 떼면 발동 (길게는 선택판)
       B.atkChg = { t0: performance.now(), pid: e.pointerId, key: B.selectedSkill };
       bb.classList.add('chg');
-      const tick = () => { if (!B.atkChg) return; bb.style.setProperty('--lv', clamp((performance.now() - B.atkChg.t0) / 1100, 0, 1).toFixed(3)); B.atkChg.raf = requestAnimationFrame(tick); };
+      const tick = () => { if (!B.atkChg) return; bb.style.setProperty('--lv', clamp((performance.now() - B.atkChg.t0) / 450, 0, 1).toFixed(3)); B.atkChg.raf = requestAnimationFrame(tick); };
       tick(); buzz(10); return;
     }
     beginPull(e, bb, B.skillSlot, 'basic'); beginBasic('button', e.pointerId); };
+  bb.addEventListener('pointermove', (e) => {
+    const ph = B.pickHold; if (!ph || ph.pid !== e.pointerId) return;
+    if (!ph.open) { if (Math.hypot(e.clientX - ph.x0, e.clientY - ph.y0) > 16) clearTimeout(ph.timer); return; }
+    const k = pickHit(e.clientX, e.clientY);
+    if (k !== B.pickHover) { paintPickHover(k); if (k) buzz(6); }
+  });
   const bUp = (e) => {
+    const ph = B.pickHold;
+    if (ph && ph.pid === e.pointerId) {
+      clearTimeout(ph.timer); B.pickHold = null;
+      if (ph.open) { // 선택판에서 떼면 장착만 (발동 안 함). 아무것도 안 골랐으면 판을 열어둬 탭으로 고르게
+        const k = pickHit(e.clientX, e.clientY) || B.pickHover;
+        if (k && e.type !== 'pointercancel') equipPick(k); else if (e.type === 'pointercancel') closeSkillPick();
+        return;
+      }
+    }
     const p = B.pull;
     const mine = !!(p && e.pointerId === p.pid);
     let aim = null;
@@ -1261,7 +1301,7 @@ function ensureDom() {
     if (B.atkChg && B.atkChg.pid === e.pointerId) {
       const held = (performance.now() - B.atkChg.t0) / 1000, key = B.atkChg.key;
       cancelAnimationFrame(B.atkChg.raf); B.atkChg = null; bb.classList.remove('chg'); bb.style.setProperty('--lv', '0');
-      if (e.type !== 'pointercancel') castTenSkill(key, 'attackbtn', held < 0.16 ? 0.15 : clamp(held / 1.1, 0.2, 1));
+      if (e.type !== 'pointercancel') castTenSkill(key, 'attackbtn', held < 0.16 ? 0.15 : clamp(held / 0.45, 0.2, 1));
       return;
     }
     if (B.basicChg && B.basicChg.pid === e.pointerId) releaseBasic('button', e.type === 'pointercancel', aim);
@@ -2271,13 +2311,48 @@ function paintSelected() {
   const em = el('mb-basic-em'), lb = el('mb-basic-label'), bb = el('mb-basic');
   const ten = B.selectedSkill ? TEN_BY_KEY[B.selectedSkill] : null;
   if (em) em.textContent = ten ? ten.em : '⚡';
-  if (lb) lb.textContent = ten ? `${ten.n}번 ${ten.kr}` : '공격';
+  if (lb) lb.textContent = ten ? (ten.key === 'barrier' ? '결계' : `${ten.n}번 ${ten.kr}`) : '졸트라크';
+  paintSkillPick();
   if (bb) bb.classList.toggle('arming', !!ten);
+}
+/* 🎯 v93 졸트라크 버튼 길게 누르기 = 스킬 선택판 (음성 없이 바꿔가며 쓰기)
+   톡=장착 스킬 발동 · 짧게 눌러 차징 · 0.45초 가만히 길게=선택판, 밀어서 고르고 떼면 장착 */
+const PICK_HOLD_MS = 450;
+function pickItems() { return [{ key: 'zoltraak', em: '⚡', kr: '졸트라크', n: null }, ...TEN_SKILLS]; }
+function paintSkillPick() {
+  const box = el('mb-skillpick'); if (!box) return;
+  const grid = box.querySelector('.grid'); if (!grid) return;
+  const cur = B.selectedSkill || 'zoltraak';
+  grid.innerHTML = pickItems().map((sk) => {
+    const locked = sk.key === 'shadow' && !B.practice && !storyUnlocked('shadow');
+    const label = sk.key === 'zoltraak' ? '졸트라크' : sk.key === 'barrier' ? '결계' : `${sk.n}번 ${sk.kr}`;
+    return `<button type="button" data-pick="${sk.key}" class="${sk.key === cur ? 'cur' : ''}${locked ? ' lock' : ''}"><b>${locked ? '🔒' : sk.em}</b>${label}</button>`;
+  }).join('');
+  grid.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => equipPick(b.dataset.pick)));
+}
+function openSkillPick() { paintSkillPick(); el('mb-skillpick')?.classList.add('on'); B.pickOpen = true; buzz(HAPTIC.tap); }
+function closeSkillPick() { el('mb-skillpick')?.classList.remove('on'); B.pickOpen = false; B.pickHover = null; }
+function equipPick(key) {
+  closeSkillPick();
+  if (key === 'zoltraak') { B.selectedSkill = null; paintSelected(); toast('⚡ 졸트라크 장착 — 톡=빔, 짧게 눌러 차징 폭발, 길게=스킬 바꾸기', 1600); buzz(12); return true; }
+  if (key === 'shadow' && !B.practice && !storyUnlocked('shadow')) { toast('🔒 18번 그림자 이동 — 스토리 1장 보스를 깨야만 얻을 수 있어요', 1800); return false; }
+  return selectSkill(key);
+}
+function pickHit(x, y) {
+  const box = el('mb-skillpick'); if (!box || !B.pickOpen) return null;
+  let hit = null;
+  box.querySelectorAll('[data-pick]').forEach((b) => { const r = b.getBoundingClientRect();
+    if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) hit = b.dataset.pick; });
+  return hit;
+}
+function paintPickHover(key) {
+  B.pickHover = key;
+  el('mb-skillpick')?.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('hov', b.dataset.pick === key));
 }
 function selectSkill(key, quiet = false) {
   if (!TEN_BY_KEY[key]) return false;
   B.selectedSkill = key; paintSelected();
-  if (!quiet) { toast(`🎯 ${skillNameLabel(TEN_BY_KEY[key])} 선택 — 공격 버튼 길게 차징, 또는 “${TEN_BY_KEY[key].n}번 스킬”`, 1500); buzz(12);
+  if (!quiet) { toast(`🎯 ${skillNameLabel(TEN_BY_KEY[key])} 장착 — 버튼 톡=발동, 짧게 눌러 차징, 길게=스킬 바꾸기`, 1600); buzz(12);
     if (B.player && B.vfx) B.vfx.ring(B.player.pos.clone().setY(B.player.air + 0.15), 0xff8a2a, 2.4, 0.5); }
   return true;
 }
@@ -2896,7 +2971,7 @@ export async function open(opts = {}) {
   el('mb-handcard').innerHTML = '<b>✋ 손 조작 꺼짐</b><span>버튼으로도 다 돼요 · 손 기술은 🖐️ 가이드에 있어요</span>';
   el('mb-face').classList.add('hide');
   if (B.net) safe('net', netConnect);
-  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크를 길게 모아 쏘면 착탄 폭발이 터져요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 기 모아 공격하면 주변 대지 폭탄!' : B.practice ? '🎯 기술 연습장 — 🌑5 🦊6 🕳️7 🗡️8키 · 음성 “싱크홀·베기”' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
+  toast(isDemonStage(B.story) ? `🕳️ 검정 구멍 마왕전 — 10배 거대해진 ${foeName()} 등장! 졸트라크 버튼을 짧게 눌러 차징해 쏘면 착탄 폭발! 길게 누르면 스킬을 바꿀 수 있어요!` : B.skyClash ? '☁️ 1대1 하늘 마법대결 — 땅에서 시작해 날아오르고, 오른손 시선·하얀 영점(빨개지면 명중↑), 졸트라크 버튼 길게 누르면 음성 없이 스킬 바꾸기!' : B.practice ? '🎯 기술 연습장 — 🌑5 🦊6 🕳️7 🗡️8키 · 음성 “싱크홀·베기”' : `⚔️ ${CLASS_EM[B.cls]} ${CLASS_LABEL[B.cls]} vs ${foeIcon()} ${foeName()} — 양쪽이 각자 집에 숨어서 시작해요! 적 건물 ${B.buildings.filter((b) => b.side === 'enemy').length}채를 부수거나 적을 쓰러뜨리세요`, 3400);
   B.last = performance.now();
   B.loopGen = (B.loopGen || 0) + 1; loop(B.last, B.loopGen);
   // 🖐️ 손 조작은 기본 켜짐 — 배틀이 자리 잡은 뒤 너무 이르지 않게(0.45초) 알아서 켜고,
@@ -2962,7 +3037,7 @@ function resetMatch() {
   }
   B.fpK = (B.fp || B.insideCam) ? 1 : 0;      // 시작부터 집 안(1인칭으로 봐요)이면 처음부터 1인칭으로
   if (B.enemy) { B.enemy.seen = true; B.enemy.aimErr = 0; B.enemy.searchT = 0; B.enemy.scan = 0; B.enemy.wander = null; B.enemy.foundIn = null; B.enemy.foundT = 0; B.enemy.peek = 0; B.enemy.hunt = null; }
-  paintHide(); el('mb-basic')?.classList.remove('chg'); el('mb-find')?.classList.remove('on', 'hold');
+  paintHide(); closeSkillPick(); el('mb-basic')?.classList.remove('chg'); el('mb-find')?.classList.remove('on', 'hold');
   B.gatherBtn = false; B.gatherKey = false; B.flyBtn = false; B.flyKey = false; B.upBtn = false; B.downBtn = false; B.slowUntil = 0; B.slowCdUntil = 0; B.flyDownAt = 0; B.fpTgt = null; paintSlowBtn();
   paintCombo();
   el('mb-over').classList.remove('on');
@@ -3964,7 +4039,7 @@ function releaseBasic(src, cancel = false, aimAt = null) {
   el('mb-basic')?.classList.remove('chg');
   if (cancel) return;
   const held = (performance.now() - c.t0) / 1000;
-  const pw = held < 0.16 ? 0.3 : clamp(held / BASIC_CHG, 0.2, 1);
+  const pw = held < 0.16 ? 0.3 : clamp(held / 0.45, 0.2, 1);   // v93 길게=선택판이라 0.45초 안에 풀차징
   basicAttack(pw, src, handDepth(), 'player', aimAt);
 }
 function basicAttack(power = 0.3, src = 'button', depth = 0, who = 'player', aimAt = null) {
@@ -6874,6 +6949,7 @@ export const BattleDebug = {
   slam: () => airSlam('player'),
   skillSlot: (i) => setSkillSlot(i),
   palOpen: () => { openPalette(); return !!skillHold.open; },
+  pickOpen: () => { openSkillPick(); return !!B.pickOpen; }, pickEquip: (k) => equipPick(k), pickState: () => ({ open: !!B.pickOpen, selected: B.selectedSkill || 'zoltraak', label: (el('mb-basic-label') || {}).textContent || '' }),
   palHit: (x, y) => paletteHit(x, y),
   run: (on) => { B.runBtn = !!on; return B.runBtn; },
   bubbleSet: (slot, pw = 0.8) => cast(slot, pw, 'button'),
