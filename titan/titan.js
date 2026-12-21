@@ -1,18 +1,18 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.21.108';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.108';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.108';
-import { createVfx } from '../battle/vfx.js?v=2026.12.21.108';
-import { Sfx } from '../battle/audio.js?v=2026.12.21.108';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.108';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.108';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.108';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.108';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.108';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.108';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.21.108'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createHands } from '../battle/gesture.js?v=2026.12.21.109';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.109';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.109';
+import { createVfx } from '../battle/vfx.js?v=2026.12.21.109';
+import { Sfx } from '../battle/audio.js?v=2026.12.21.109';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.109';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.109';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.109';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.109';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.109';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.109';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.21.109'; // 🐉 마지막 스테이지 아스트라곤 4마리
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -208,7 +208,7 @@ function buildTown() {
     const avgSide=(b.w+b.d)/2; p.set(b.x, b.h + avgSide * .12, b.z); s.set(b.w * 1.08, avgSide * .5, b.d * 1.08); m.compose(p, q, s); roof.setMatrixAt(i, m);
     const roofColor = [0x9b4f35, 0x7a3f2d, 0x5f6d72, 0xb06a42, 0x8a5a3c][i % 5];
     roof.setColorAt(i, new THREE.Color(roofColor));
-    buildings.push({ ...b, index: i, bodyColor, roofColor, hp: b.type==='long'||b.type==='deep' ? 3 : 2, damageStage: 0, destroyed: false,
+    buildings.push({ ...b, index: i, bodyColor, roofColor, hp: b.type==='long'||b.type==='deep' ? 3 : 2, maxHp: b.type==='long'||b.type==='deep' ? 3 : 2, damageStage: 0, destroyed: false,
       roofBase: b.h + avgSide * .04, top: b.h + avgSide * .20 + .12 }); // 실제 지붕 꼭대기 높이
   });
   body.castShadow = body.receiveShadow = !isPad; roof.castShadow = !isPad;
@@ -361,38 +361,143 @@ function buildTown() {
 }
 buildTown();
 
-/* ---------- 건물 피해: 큰 공격 1번=균열·기울어짐, 2번=붕괴 잔해 ---------- */
+/* ---------- 건물 피해 (.109 3단계 파괴, 팟뮬레이션 원리만 재해석) ----------
+   멀쩡(0) → 균열(1: 금+먼지) → 기울어짐/부분 붕괴(2) → 붕괴 잔해(3).
+   한 번에 사라지지 않고 낮은 잔해가 남아요. 재질별 파편은 풀 재사용·상한 고정. */
+const crackMeshes = [];   // 건물 균열 자국 풀(상한 고정, 리셋 때 정리)
+const debrisPool = [];    // 재질 파편 풀: 가짜 물리 포물선+회전+바닥 반사 후 잔해로 가라앉아요
+const DEBRIS_GEO = {};
+const DEBRIS_MAT = {};
+function debrisGeo(kind) {
+  if (!DEBRIS_GEO[kind]) DEBRIS_GEO[kind] =
+    kind === 'plank' ? new THREE.BoxGeometry(1, .16, .34) :        // 나무 길쭉한 파편
+    kind === 'glass' ? new THREE.BoxGeometry(1, .05, .7) :         // 유리 얇은 조각
+    kind === 'tile' ? new THREE.BoxGeometry(.9, .14, .9) :         // 기와 납작
+    new THREE.TetrahedronGeometry(1);                               // 콘크리트/돌 덩어리
+  return DEBRIS_GEO[kind];
+}
+function debrisMat(color) {
+  if (!DEBRIS_MAT[color]) DEBRIS_MAT[color] = new THREE.MeshStandardMaterial({ color, roughness: .95 });
+  return DEBRIS_MAT[color];
+}
+const BUILDING_MATERIALS = {   // 건물 타입(.106 5종)별 재질 파편 구성
+  long: [['plank', 0x8a5a34], ['glass', 0x9fd4e8], ['tile', 0x9b4f35], ['chunk', 0xd8c7a8]],
+  deep: [['chunk', 0xb8b0a0], ['chunk', 0x8d8478], ['plank', 0x6b4a2b], ['glass', 0x7fa6bd]],
+  tower: [['chunk', 0xa89a82], ['tile', 0x7a3f2d], ['chunk', 0x8d7a63], ['glass', 0x9fd4e8]],
+  low: [['plank', 0x9a6a3e], ['tile', 0xb06a42], ['chunk', 0xe2cda6], ['plank', 0x6b4a2b]],
+  mid: [['chunk', 0xd8c7a8], ['glass', 0x9fd4e8], ['plank', 0x8a5a34], ['tile', 0x9b4f35]],
+};
+function spawnDebris(pos, vel, kind, color, size, life = 2.6) {
+  const cap = isPad ? 64 : 96;
+  let d = debrisPool.find((x) => !x.active);
+  if (!d) {
+    if (debrisPool.length >= cap) return;
+    d = { mesh: new THREE.Mesh(debrisGeo(kind), debrisMat(color)), active: false, vel: V3(), spin: V3(), age: 0, life: 1, rest: false, size: 1 };
+    d.mesh.castShadow = false; scene.add(d.mesh); debrisPool.push(d);
+  }
+  d.active = true; d.rest = false; d.age = 0; d.life = life; d.size = size;
+  d.mesh.geometry = debrisGeo(kind); d.mesh.material = debrisMat(color);
+  d.mesh.position.copy(pos); d.mesh.scale.setScalar(size);
+  d.mesh.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+  d.vel.copy(vel); d.spin.set(rand(-6, 6), rand(-6, 6), rand(-6, 6));
+  d.mesh.visible = true;
+}
+function updateDebris(dt) {
+  for (const d of debrisPool) {
+    if (!d.active) continue;
+    d.age += dt;
+    if (!d.rest) {
+      d.vel.y -= 24 * dt;
+      d.mesh.position.addScaledVector(d.vel, dt);
+      d.mesh.rotation.x += d.spin.x * dt; d.mesh.rotation.y += d.spin.y * dt; d.mesh.rotation.z += d.spin.z * dt;
+      const floorY = d.size * .32;
+      if (d.mesh.position.y <= floorY) {
+        d.mesh.position.y = floorY;
+        if (Math.abs(d.vel.y) > 4) { d.vel.y *= -.32; d.vel.x *= .62; d.vel.z *= .62; d.spin.multiplyScalar(.5); }
+        else { d.rest = true; d.vel.set(0, 0, 0); }   // 길 막지 않게 낮게 가라앉은 잔해
+      }
+    }
+    if (d.age > d.life) {   // 마지막 0.5초는 작아지며 사라져요(삭제처럼 툭 끊기지 않게)
+      const k = 1 - (d.age - d.life) / .5;
+      if (k <= 0) { d.active = false; d.mesh.visible = false; continue; }
+      d.mesh.scale.setScalar(Math.max(.01, d.size * k));
+    }
+  }
+}
+function buildingCrackFx(b, point) {
+  // 맞은 쪽 벽면에 jagged 균열 선을 남겨요(상한 고정 풀, 붕괴/리셋 때 정리)
+  if (crackMeshes.length >= (isPad ? 28 : 44)) { const old = crackMeshes.shift(); scene.remove(old.g); }
+  const g = new THREE.Group();
+  const dir = V3(point.x - b.x, 0, point.z - b.z);
+  if (dir.lengthSq() < .01) dir.set(0, 0, 1); dir.normalize();
+  const face = Math.max(b.w, b.d) / 2 + .18;
+  g.position.set(b.x + dir.x * face, clamp(point.y || b.h * .55, 3, b.h * .92), b.z + dir.z * face);
+  g.lookAt(g.position.clone().add(dir));
+  const crackMat = new THREE.MeshBasicMaterial({ color: 0x2a1c12, transparent: true, opacity: .85, depthWrite: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .55, depthWrite: false });
+  let x = 0, y = 0;
+  for (let i = 0; i < 6; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(.22, rand(1.6, 3.2), .08), i === 2 ? glowMat : crackMat);
+    x += rand(-1.1, 1.1); y -= rand(1.2, 2.2);
+    seg.position.set(x, y, .06); seg.rotation.z = rand(-.7, .7); g.add(seg);
+    if (i % 2 === 0) { const br = new THREE.Mesh(new THREE.BoxGeometry(.16, rand(1, 2), .08), crackMat);
+      br.position.set(x + rand(-1.4, 1.4), y + rand(-.6, .6), .06); br.rotation.z = rand(-1.2, 1.2); g.add(br); }
+  }
+  scene.add(g); crackMeshes.push({ g, b });
+}
+function clearBuildingCracks(b = null) {
+  for (let i = crackMeshes.length - 1; i >= 0; i--) {
+    if (b && crackMeshes[i].b !== b) continue;
+    scene.remove(crackMeshes[i].g); crackMeshes.splice(i, 1);
+  }
+}
+function impactGlow(point, color = 0xffa04a, power = 1) {
+  // 착탄 잔광+그을림: 새 라이트 없이 가짜 겹으로만(라이트 상한 유지)
+  const g = new THREE.Group();
+  const y = Math.max(.14, Math.min(point.y, 2));
+  const scorch = new THREE.Mesh(new THREE.CircleGeometry(4.6 * power, 24),
+    new THREE.MeshBasicMaterial({ color: 0x241812, transparent: true, opacity: .5, depthWrite: false }));
+  scorch.rotation.x = -Math.PI / 2; scorch.position.set(point.x, y, point.z); g.add(scorch);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(2.6 * power, 24),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(point.x, y + .08, point.z); g.add(glow);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1.5 * power, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  core.position.copy(point); core.scale.y = .55; g.add(core);
+  addFx(g, 1.15, 1.5);
+}
 function setBuildingVisual(b) {
   if (!b || b.tower || b.index == null || !townMeshes.body) return;
-  const i = b.index, stage = b.destroyed ? 2 : b.damageStage;
+  const i = b.index, stage = b.destroyed ? 3 : b.damageStage;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = V3(), p = V3();
-  const bodyH = b.h * (b.destroyed ? .07 : stage ? .84 : 1);
-  e.set(stage ? .045 : 0, b.rot, b.destroyed ? .16 : stage ? .05 : 0); q.setFromEuler(e);
-  p.set(b.x, bodyH / 2, b.z); s.set(b.w * (b.destroyed ? 1.14 : 1), bodyH, b.d * (b.destroyed ? 1.14 : 1));
+  const hK = stage === 3 ? .07 : stage === 2 ? .78 : stage === 1 ? .985 : 1;   // 1 균열(거의 그대로) 2 기울어짐·가라앉음 3 잔해
+  const bodyH = b.h * hK;
+  const tilt = stage === 3 ? .16 : stage === 2 ? .075 : stage === 1 ? .012 : 0;
+  e.set(tilt * .7, b.rot, tilt); q.setFromEuler(e);
+  p.set(b.x, bodyH / 2, b.z); s.set(b.w * (stage === 3 ? 1.18 : stage === 2 ? 1.03 : 1), bodyH, b.d * (stage === 3 ? 1.18 : stage === 2 ? 1.03 : 1));
   m.compose(p, q, s); townMeshes.body.setMatrixAt(i, m);
-  townMeshes.body.setColorAt(i, new THREE.Color(b.bodyColor).multiplyScalar(b.destroyed ? .46 : stage ? .72 : 1));
-
-  const maxSide = Math.max(b.w, b.d);
-  e.set(stage ? .08 : 0, b.rot + Math.PI / 4, stage ? .09 : 0); q.setFromEuler(e);
-  if (b.destroyed) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
-  else { const avgSide=(b.w+b.d)/2; p.set(b.x, (stage ? b.h * .84 : b.h) + avgSide * .12 - (stage ? 1.1 : 0), b.z); s.set(b.w * 1.08, avgSide * .5, b.d * 1.08); }
+  townMeshes.body.setColorAt(i, new THREE.Color(b.bodyColor).multiplyScalar(stage === 3 ? .46 : stage === 2 ? .62 : stage === 1 ? .86 : 1));
+  const avgSide = (b.w + b.d) / 2;
+  e.set(tilt * 1.3, b.rot + Math.PI / 4, tilt * 1.5); q.setFromEuler(e);
+  if (stage === 3) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
+  else { p.set(b.x, b.h * hK + avgSide * .12 - (stage === 2 ? 1.6 : stage === 1 ? .3 : 0), b.z);
+    s.set(b.w * 1.08, avgSide * .5 * (stage === 2 ? .82 : 1), b.d * 1.08); }
   m.compose(p, q, s); townMeshes.roof.setMatrixAt(i, m);
-  townMeshes.roof.setColorAt(i, new THREE.Color(b.roofColor).multiplyScalar(b.destroyed ? .45 : stage ? .7 : 1));
-
-  e.set(0, b.rot, stage ? .12 : 0); q.setFromEuler(e);
-  if (b.destroyed) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
-  else { p.set(b.x + b.w * .24, (stage ? b.h * .84 : b.h) + 2.4 - (stage ? 1.1 : 0), b.z - b.d * .18); s.set(1, 1, 1); }
+  townMeshes.roof.setColorAt(i, new THREE.Color(b.roofColor).multiplyScalar(stage === 3 ? .45 : stage === 2 ? .6 : stage === 1 ? .85 : 1));
+  e.set(0, b.rot, tilt * 1.8); q.setFromEuler(e);
+  if (stage === 3) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
+  else { p.set(b.x + b.w * .24, b.h * hK + 2.4 - (stage === 2 ? 1.6 : 0), b.z - b.d * .18); s.set(1, 1, 1); }
   m.compose(p, q, s); townMeshes.chimney.setMatrixAt(i, m);
   if (i % 3 === 0) {
-    if (b.destroyed) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
-    else { p.set(b.x, (stage ? b.h * .84 : b.h) - 4.5, b.z + b.d / 2 + .12); s.set(1, 1, 1); }
+    if (stage >= 2) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
+    else { p.set(b.x, b.h * hK - 4.5, b.z + b.d / 2 + .12); s.set(1, 1, 1); }
     m.compose(p, q, s); townMeshes.banner.setMatrixAt(i / 3, m);
   }
   for (const key of ['eave', 'awning']) { const mesh = townMeshes[key]; if (!mesh) continue;
-    if (b.destroyed) { const mm = new THREE.Matrix4().compose(V3(b.x, -20, b.z), new THREE.Quaternion(), V3(.001, .001, .001)); mesh.setMatrixAt(i, mm); }
+    if (stage === 3) { const mm = new THREE.Matrix4().compose(V3(b.x, -20, b.z), new THREE.Quaternion(), V3(.001, .001, .001)); mesh.setMatrixAt(i, mm); }
     else { const fx = Math.sin(b.rot), fz = Math.cos(b.rot);
-      if (key === 'eave') { e.set(0, b.rot, 0); q.setFromEuler(e); p.set(b.x, (stage ? b.h * .84 : b.h) - .2, b.z); s.set(b.w * 1.14, 1, b.d * 1.14); }
-      else { e.set(.42, b.rot, 0); q.setFromEuler(e); p.set(b.x + fx * (b.d / 2 + 1.1), Math.min(6.4, b.h * .34), b.z + fz * (b.d / 2 + 1.1)); s.set(b.w * .62, 1, 2.6); }
+      if (key === 'eave') { e.set(tilt, b.rot, tilt); q.setFromEuler(e); p.set(b.x, b.h * hK - .2, b.z); s.set(b.w * 1.14, 1, b.d * 1.14); }
+      else { e.set(.42 + tilt * 2, b.rot, tilt); q.setFromEuler(e); p.set(b.x + fx * (b.d / 2 + 1.1), Math.min(6.4, b.h * .34), b.z + fz * (b.d / 2 + 1.1)); s.set(b.w * .62, 1, 2.6); }
       m.compose(p, q, s); mesh.setMatrixAt(i, m); }
   }
   for (const mesh of [townMeshes.body, townMeshes.roof, townMeshes.chimney, townMeshes.banner, townMeshes.eave, townMeshes.awning]) {
@@ -401,51 +506,64 @@ function setBuildingVisual(b) {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 }
-function buildingDebris(b, collapsed = false, pullPoint = null) {
-  const center = V3(b.x, Math.min(b.h * .62, 24), b.z);
-  const cols = [0xd8c7a8, 0x9b4f35, 0x8a6a58, 0xffffff];
-  for (let i = 0; i < (isPad ? 10 : 16); i++) {
-    const chunk = new THREE.Mesh(new THREE.TetrahedronGeometry(rand(.8, collapsed ? 2.6 : 1.7)), fxMat(cols[i % cols.length], .96));
-    chunk.position.copy(center).add(V3(rand(-b.w / 2, b.w / 2), rand(-5, 7), rand(-b.d / 2, b.d / 2)));
+function buildingDebris(b, stage = 1, pullPoint = null, point = null, power = 1) {
+  const collapsed = stage >= 3;
+  const center = point ? V3(point.x, clamp(point.y || b.h * .55, 2, b.h * .9), point.z)
+    : V3(b.x, Math.min(b.h * .62, 24), b.z);
+  const mats = BUILDING_MATERIALS[b.type] || BUILDING_MATERIALS.mid;
+  const n = Math.round((isPad ? 7 : 11) * (collapsed ? 1.9 : stage === 2 ? 1.35 : 1) * clamp(power, .6, 1.8));
+  for (let i = 0; i < n; i++) {
+    const [kind, color] = mats[i % mats.length];
+    const pos = center.clone().add(V3(rand(-b.w / 3, b.w / 3), rand(-3, collapsed ? 9 : 5), rand(-b.d / 3, b.d / 3)));
     const vel = pullPoint
-      ? pullPoint.clone().sub(chunk.position).normalize().multiplyScalar(rand(18, 30)).add(V3(0, rand(5, 12), 0))
-      : V3(rand(-16, 16), rand(6, collapsed ? 24 : 16), rand(-16, 16));
-    addFx(chunk, rand(.9, 1.45), 1.05, 0, vel);
+      ? pullPoint.clone().sub(pos).normalize().multiplyScalar(rand(16, 28)).add(V3(0, rand(4, 10), 0))
+      : V3(rand(-15, 15) * power, rand(5, collapsed ? 22 : 14) * power, rand(-15, 15) * power);
+    spawnDebris(pos, vel, kind, color, rand(.9, collapsed ? 2.7 : 1.8) * (kind === 'plank' ? 1.7 : 1), collapsed ? 3.4 : 2.4);
   }
-  burst(center, 0xd8c8ae, collapsed ? 42 : 24, collapsed ? 13 : 9, 1.15, 2.2);
-  burst(center.clone().add(V3(0, 3, 0)), 0xffffff, collapsed ? 28 : 14, 6, 1.25, 2.5);
+  burst(center, 0xd8c8ae, collapsed ? 40 : stage === 2 ? 28 : 18, collapsed ? 13 : 9, 1.15, 2.2);   // 먼지
+  burst(center.clone().add(V3(0, 3, 0)), 0xffffff, collapsed ? 26 : 12, 6, 1.25, 2.5);
 }
-function damageBuildings(point, radius, hits = 1, label = '큰 공격', pullPoint = null) {
-  if (!point || hits <= 0) return { changed: 0, collapsed: 0 };
-  let changed = 0, collapsed = 0, changedCrack = 0;
+function damageBuildings(point, radius, hits = 1, label = '큰 공격', pullPoint = null, opts = {}) {
+  if (!point || hits <= 0) return { changed: 0, collapsed: 0, cracked: 0, tilted: 0 };
+  let changed = 0, collapsed = 0, cracked = 0, tilted = 0;
+  const power = clamp(opts.power ?? hits, .5, 2.2);   // 차징 위력 비례 파괴 범위/파편
   for (const b of buildings) {
     if (b.tower || b.destroyed) continue;
     const dx = Math.max(Math.abs(point.x - b.x) - b.w / 2, 0);
     const dz = Math.max(Math.abs(point.z - b.z) - b.d / 2, 0);
     if (Math.hypot(dx, dz) > radius) continue;
+    const prevStage = b.damageStage;
+    b.maxHp = b.maxHp || (b.type === 'long' || b.type === 'deep' ? 3 : 2);
     b.hp -= hits; changed++;
     if (b.hp <= 0) {
-      b.destroyed = true; b.damageStage = 2; collapsed++;
-      buildingDebris(b, true, pullPoint);
+      b.destroyed = true; b.damageStage = 3; collapsed++;
+      buildingDebris(b, 3, pullPoint, point, power);
+      clearBuildingCracks(b);
       if (S.flyTarget && S.flyTarget.building === b) { S.flyTarget = null; S.wire = null; wireLine.visible = anchorMark.visible = false; }
-      else if (S.wire && Math.abs(S.wire.x - b.x) <= b.w / 2 + 3 && Math.abs(S.wire.z - b.z) <= b.d / 2 + 3 && S.wire.y <= b.top + 6) { S.wire = null; wireLine.visible = anchorMark.visible = false; toast('🪝 걸었던 건물이 무너져 와이어가 풀렸어요', 1400); } // v100 내 스킬로 앵커 건물이 무너지면 매달리지 않아요
+      else if (S.wire && Math.abs(S.wire.x - b.x) <= b.w / 2 + 3 && Math.abs(S.wire.z - b.z) <= b.d / 2 + 3 && S.wire.y <= b.top + 6) { S.wire = null; wireLine.visible = anchorMark.visible = false; toast('🪝 걸었던 건물이 무너져 와이어가 풀렸어요', 1400); }
       if (S.rail && (S.rail.aBuilding === b || S.rail.bBuilding === b)) cancelRail(true);
       if (S.linkA === b) { S.linkA = null; selectMark.visible = false; }
     } else {
-      if (b.damageStage < 1) changedCrack++;
-      b.damageStage = Math.max(b.damageStage, 1);
-      buildingDebris(b, false, pullPoint);
+      const ratio = b.hp / b.maxHp;
+      b.damageStage = ratio <= .45 ? 2 : 1;   // .109 1=균열 2=기울어짐/부분 붕괴
+      if (b.damageStage > prevStage) { if (b.damageStage === 1) cracked++; else tilted++; buildingCrackFx(b, point); }
+      buildingDebris(b, b.damageStage, pullPoint, point, power);
     }
     setBuildingVisual(b);
   }
+  if (changed && opts.glow !== false) impactGlow(point, opts.glowColor || 0xffa04a, clamp(.7 + power * .55, .8, 1.9));
   if (collapsed) { mangaWord('쿠와아 !', true); toast(`🏚️ ${label}로 건물 ${collapsed}채 붕괴! 잔해가 날아갑니다`, 2200); S.shake = Math.max(S.shake, .95); vibrate([55, 35, 90]); }
-  else if (changedCrack) toast(`🏚️ 내 스킬로 건물 균열! 계속 맞히면 무너져요`, 1700); // v100 약한 스킬도 조금씩 부숴요
-  return { changed, collapsed };
+  else if (tilted) toast(`🏚️ 건물이 기울어졌어요! 한 번 더 맞히면 무너져요`, 1700);
+  else if (cracked) toast(`🏚️ 건물에 균열! 계속 맞히면 기울다 무너져요`, 1700);
+  return { changed, collapsed, cracked, tilted };
 }
 function resetBuildings() {
+  clearBuildingCracks();
+  for (const d of debrisPool) { d.active = false; d.mesh.visible = false; }
   for (const b of buildings) {
     if (b.tower) continue;
-    b.hp = 2; b.damageStage = 0; b.destroyed = false; setBuildingVisual(b);
+    b.maxHp = b.maxHp || (b.type === 'long' || b.type === 'deep' ? 3 : 2);
+    b.hp = b.maxHp; b.damageStage = 0; b.destroyed = false; b.ruin = false; setBuildingVisual(b);
   }
 }
 
@@ -757,7 +875,14 @@ function buildTitan(scale = 1, kind = 0) {
     new THREE.MeshBasicMaterial({ color: 0x59d977, transparent: true, opacity: .96, depthTest: false }));
   hpFill.position.z = .03; hpFill.renderOrder = 41; hpBar.add(hpFill);
 
-  const limbs = { arms: [], legs: [], elbows: [], knees: [] };
+  const limbs = { arms: [], legs: [], elbows: [], knees: [], cracks: {} };
+  const mkCrack = (parent, y, sc = 1) => {   // .109 부위 파괴 균열 발광(평소 숨김)
+    const g = new THREE.Group(); g.position.y = y; g.visible = false;
+    const cm = new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: .92, depthWrite: false });
+    for (let i = 0; i < 4; i++) { const seg = new THREE.Mesh(new THREE.BoxGeometry(.16 * scale, (1.1 + i * .35) * scale, .1 * scale), cm);
+      seg.position.set((i - 1.5) * .34 * scale, -i * .55 * scale, .78 * scale); seg.rotation.z = (i - 1.5) * .5; g.add(seg); }
+    g.scale.setScalar(sc); parent.add(g); return g;
+  };
   for (const side of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(side * 3.0 * scale, H * .79, 0); root.add(arm);
     const shoulder = new THREE.Mesh(new THREE.SphereGeometry(1.18 * scale, 16, 12), skin);
@@ -775,6 +900,7 @@ function buildTitan(scale = 1, kind = 0) {
     for (let f = 0; f < 4; f++) { const claw = new THREE.Mesh(new THREE.ConeGeometry(.17 * scale, 1.85 * scale, 6), mat(0xe8dcc4, .6));
       claw.position.set((-0.55 + f * .37) * scale, -5.85 * scale, .25 * scale); claw.rotation.x = Math.PI; elbow.add(claw); }
     arm.rotation.z = side * .16; limbs.arms.push(arm);
+    limbs.cracks[side < 0 ? 'armL' : 'armR'] = mkCrack(elbow, -1.2 * scale);
 
     const leg = new THREE.Group(); leg.position.set(side * 1.35 * scale, H * .48, 0); root.add(leg);
     const thigh = capsuleMesh(.92 * scale, 2.9 * scale, skin);
@@ -790,6 +916,7 @@ function buildTitan(scale = 1, kind = 0) {
     for (let f = 0; f < 4; f++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(.24 * scale, 10, 8), skin);
       toe.scale.set(1, .7, 1.3); toe.position.set((-0.48 + f * .32) * scale, -3.62 * scale, 2.0 * scale); knee.add(toe); }
     limbs.legs.push(leg);
+    limbs.cracks[side < 0 ? 'legL' : 'legR'] = mkCrack(knee, -.6 * scale);
   }
   if (kind % 4 === 3) { // 네 팔 거인: 작은 팔 한 쌍이 더 달려요
     for (const side of [-1, 1]) {
@@ -1494,6 +1621,8 @@ function slash() {
   }
   const speedBonus = clamp(S.vel.length() * 1.15, 0, 55);
   const dmg = Math.round(crit ? 115 + speedBonus : 24 + speedBonus * .35);
+  counterBossTele(best, dmg, crit);   // .109 베기로도 예고 상쇄
+  damageTitanPart(best, dmg, crit ? (() => { const v = new THREE.Vector3(); best.mesh.nape.getWorldPosition(v); return v; })() : hitPos, crit);
   best.hitCount = (best.hitCount || 0) + 1;
   { const away = best.pos.clone().sub(S.pos).setY(0).normalize();
     best.phys = { t: 0, dur: .9, dx: away.x, dz: away.z, kp: clamp(dmg / 80, .3, 1.3) };
@@ -1513,7 +1642,7 @@ function slash() {
 function killTitan(t) {
   if (t.dead) return;
   polishRecord('titanKills', 1); polishRecord('kills', 1);
-  t.dead = true; t.deathAt = performance.now();
+  t.dead = true; t.deathAt = performance.now(); clearBossTele(t);
   if (t.holeFoe) { S.holeKills = (S.holeKills || 0) + 1; S.ki = Math.min(100, S.ki + 8); } // .107 구멍 침입자는 13마리 카운트와 별개, 기 보상
   else S.kills++;
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xffffff, 42, 10, 1.25, 2.0);
@@ -1790,11 +1919,112 @@ function showTitanHp(t) {
   t.mesh.hpFill.material.color.setHSL(ratio * .33, .92, .52);
 }
 let titanHitstop = 0;
+/* .109 부위 파괴: 팔·다리·목덜미 부위별 상태. 보스는 또렷하게, 일반 거인은 가볍게.
+   다리 파괴=넘어짐+느려짐, 팔 파괴=잡기/내려찍기 약화(양팔이면 잡기 봉인), 목덜미 크리티컬 유지.
+   기존 보스 타격 수(4·5·6·6, 크리티컬 2타분)는 그대로예요 — 부위는 추가 약화일 뿐이에요. */
+function initTitanParts(t) {
+  const base = t.colossus ? 95 + t.stage * 28 : 58;
+  t.parts = {
+    armL: { hp: base, max: base, broken: false }, armR: { hp: base, max: base, broken: false },
+    legL: { hp: base, max: base, broken: false }, legR: { hp: base, max: base, broken: false },
+    nape: { hp: base * 1.4, max: base * 1.4, broken: false },
+  };
+  t.speedMul = 1; t.nextBossTele = performance.now() + 6500; t.bossTele = null;
+  return t;
+}
+function partBroken(t, kind) {
+  if (!t.parts) return 0;
+  return (t.parts[kind + 'L']?.broken ? 1 : 0) + (t.parts[kind + 'R']?.broken ? 1 : 0);
+}
+function titanPartAt(t, point, crit) {
+  if (crit) return 'nape';
+  if (!point) return null;
+  const dx = point.x - t.pos.x, dz = point.z - t.pos.z;
+  const c = Math.cos(-t.yaw), sn = Math.sin(-t.yaw);
+  const localX = dx * c - dz * sn;
+  const ratio = (point.y - (t.pos.y + (t.jumpY || 0))) / Math.max(1, t.mesh.height);
+  const side = localX < 0 ? 'L' : 'R';
+  if (ratio < .42) return 'leg' + side;
+  if (ratio > .58 && Math.abs(localX) > t.mesh.height * .13) return 'arm' + side;
+  return null;   // 몸통은 부위 없음
+}
+const PART_KR = { armL: '왼팔', armR: '오른팔', legL: '왼다리', legR: '오른다리', nape: '목덜미' };
+function damageTitanPart(t, dmg, point, crit) {
+  if (!t.parts || t.holeFoe) return null;
+  const key = titanPartAt(t, point, crit);
+  if (!key) return null;
+  const part = t.parts[key];
+  if (!part || part.broken) return key;
+  part.hp -= dmg * (crit ? 1.3 : 1);
+  const crack = t.mesh.limbs?.cracks?.[key];
+  if (crack && part.hp < part.max * .55) crack.visible = true;   // 깨지기 전부터 균열 발광으로 읽혀요
+  if (part.hp <= 0) {
+    part.broken = true;
+    if (crack) crack.visible = true;
+    const at = point ? point.clone() : t.pos.clone().add(V3(0, t.mesh.height * .6, 0));
+    burst(at, 0xffffff, 26, 5, 1.3, 2.4);        // 김
+    burst(at, 0xff7a2a, 18, 9, .8, 1.4);          // 균열 불티
+    mangaWord('빠지직 !', true);
+    if (key.startsWith('leg')) {
+      const n = partBroken(t, 'leg');
+      t.speedMul = n >= 2 ? .34 : .55;
+      t.stunUntil = Math.max(t.stunUntil || 0, performance.now() + (t.colossus ? 1900 : 1500));   // 넘어짐
+      t.nextJump = performance.now() + 9000; t.squashV -= 3;
+      toast(`🦵 ${t.colossus ? '👑 보스 ' : ''}${PART_KR[key]} 파괴! 넘어져서 느려졌어요`, 2400);
+    } else if (key.startsWith('arm')) {
+      const n = partBroken(t, 'arm');
+      toast(n >= 2 ? `💪 양팔 파괴! ${t.colossus ? '보스가 ' : '거인이 '}더는 잡지 못해요` : `💪 ${PART_KR[key]} 파괴! 잡기·내려찍기가 약해졌어요`, 2400);
+    } else {
+      toast(`🔥 목덜미 부위 파괴! 균열이 벌어졌어요`, 2000);
+    }
+    vibrate([45, 30, 70]);
+  }
+  return key;
+}
+/* .109 보스 예고·상쇄: 붉은 예고 원 → 내려찍기. 예고 중 강한 스킬/베기를 맞히면 상쇄돼요. */
+function teleRingFx(x, y, z, r) {
+  const g = new THREE.Group(); g.position.set(x, Math.max(.25, y), z);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 36),
+    new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide }));
+  disc.rotation.x = -Math.PI / 2; g.add(disc);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .42, 8, 44),
+    new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: .95, depthWrite: false }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = .3; g.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(r * .62, .26, 8, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .9, depthWrite: false }));
+  ring2.rotation.x = Math.PI / 2; ring2.position.y = .3; g.add(ring2);
+  g.renderOrder = 28; g.traverse((o) => { o.renderOrder = 28; });
+  scene.add(g); return g;
+}
+function clearBossTele(t) {
+  if (t.bossTele?.ring) scene.remove(t.bossTele.ring);
+  t.bossTele = null;
+  if (t.teleRing) { scene.remove(t.teleRing); t.teleRing = null; }
+}
+function counterBossTele(t, dmg, crit) {
+  // 예고 중 강한 타격(스킬/베기)이 닿으면 상쇄: 패턴 캔슬+경직. 약한 톡으로는 안 끊겨요.
+  const tele = t.bossTele || (t.dragon ? t.tele : null);
+  if (!tele || t.dead) return false;
+  if (!crit && dmg < 34) return false;
+  const wasDragon = !!t.dragon && !t.bossTele;
+  clearBossTele(t); t.tele = null;
+  t.stunUntil = Math.max(t.stunUntil || 0, performance.now() + 1700);
+  t.nextBossTele = performance.now() + 9500;
+  if (wasDragon) t.breathAt = performance.now() + 9500;
+  mangaWord('상쇄 !', true);
+  damageText('⚡ 상쇄!', true);
+  toast(`⚡ ${t.colossus ? '👑 보스' : '거인'} 예고 상쇄! 패턴이 끊기고 경직됐어요`, 2400);
+  burst(t.pos.clone().add(V3(0, t.mesh.height * .75, 0)), 0xffd23a, 30, 11, .8, 1.5);
+  vibrate([40, 30, 80]);
+  return true;
+}
 function hurtTitan(t, dmg, point, crit = false) {
   if (dmg >= 26) impactFrame(crit ? 1.1 : 0.75);
   titanHitstop = Math.max(titanHitstop, crit ? 0.09 : 0.045);   // ① 히트스톱
   polishRecord('titanKills', 0);
   if (!t || t.dead) return;
+  counterBossTele(t, dmg, crit);   // .109 예고 중 강한 타격이면 상쇄
+  damageTitanPart(t, dmg, point, crit);   // .109 부위 파괴 판정
   t.hitCount = (t.hitCount || 0) + 1; t.lineHitAt = performance.now();   // ✏️ 피격 선 흔들림
   { const away = t.pos.clone().sub(S.pos).setY(0).normalize();   // 거인은 무게 커서 조금만 밀리고 비틀거려요
     t.phys = { t: 0, dur: .9, dx: away.x, dz: away.z, kp: clamp(dmg / 70, .25, 1.2) };
@@ -1871,8 +2101,9 @@ function impactSkill(sk, point, col, titan, chargeLv = 0, direct = null) {
   // 블랙홀은 기본 dmg가 낮아 burst로 계산해요. 결계(bld 0)만 건물 피해 없음.
   const bldBase = (def.bld || 0) * .75 + (sk.key === 'blackhole' ? .45 : 0);
   const buildingHits = def.bld ? clamp(bldBase + chSc.level * 1.15, .5, 2) : 0;
-  damageBuildings(point, (def.splash || 5) * 1.35 + 4, buildingHits, `${sk.n}번 ${sk.kr}`,
-    sk.key === 'blackhole' ? point.clone().add(V3(0, 7, 0)) : null);
+  damageBuildings(point, ((def.splash || 5) * 1.35 + 4) * (0.82 + 0.38 * chSc.splash), buildingHits, `${sk.n}번 ${sk.kr}`,
+    sk.key === 'blackhole' ? point.clone().add(V3(0, 7, 0)) : null,
+    { power: .55 + chSc.level * 1.35, glowColor: col });   // .109 차징할수록 파괴 범위·파편·잔광이 커져요
 
   let hit = 0;
   if (direct && direct.titan && !direct.titan.dead) {
@@ -2133,8 +2364,8 @@ function applyStageTheme(stage) {
   buildings.forEach((b, i) => {
     if (b.tower) return;
     const keep = ((i * 2654435761) % 1000) / 1000 < keepRatio;
-    if (!keep && !b.destroyed) { b.destroyed = true; b.damageStage = 2; b.hp = 0; b.ruin = true; }
-    if (keep && b.ruin) { b.destroyed = false; b.damageStage = 0; b.hp = 2; b.ruin = false; }
+    if (!keep && !b.destroyed) { b.destroyed = true; b.damageStage = 3; b.hp = 0; b.ruin = true; }
+    if (keep && b.ruin) { b.destroyed = false; b.damageStage = 0; b.hp = b.maxHp || 2; b.ruin = false; }
     if (!b.destroyed) aliveBuildings++;
   });
   S.aliveBuildings = aliveBuildings;
@@ -2190,6 +2421,7 @@ function spawnTitan() {
     nextJump: performance.now() + rand(2600, 6200), vy: 0, jumpY: 0, squash: 0, squashV: 0, headYaw: 0, headPitch: 0, prevSpeed: 0,
     dragon, colossus, bossName: colossus ? bossName : '', hitsToKill: colossus ? [0, 4, 5, 6, 6][stage] : 2, breach: !dragon, wallIdx: ((Math.round(a/(Math.PI*2)*72)%72)+72)%72, wallAt:0, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
   });
+  initTitanParts(titans[titans.length - 1]);   // .109 부위 파괴·보스 예고 상태
   S.spawnedTotal++;
   burst(pos.clone().add(V3(0, 2, 0)), 0xd8c8ae, 16, 7, 1.1, 1.8);   // 🎨 등장 흙먼지
   const dirName = ['동쪽 벽', '남쪽 성문', '서쪽 벽', '북쪽 벽'][side];
@@ -2223,6 +2455,7 @@ function playerBuilding() {
 }
 function grabPlayer(t, now) {
   if (S.grabbed || S.over || now < S.barrierUntil) return;
+  if (partBroken(t, 'arm') >= 2) return;   // .109 양팔 파괴 = 잡기 봉인
   S.grabbed = { t, until: now + 1700 }; t.mode = 'grab';
   S.slowUntil = now + 1700; document.body.classList.add('slowmo');
   toast('✋ 잡혔어요!! 대쉬나 베기로 빠져나오세요 — 안 그러면 잡아먹혀요!', 2400);
@@ -2230,6 +2463,7 @@ function grabPlayer(t, now) {
 }
 function angleDelta(a, b) { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 function titanSteer(t, dir, targetSpeed, dt, now, accel = 1.15) {
+  targetSpeed *= (t.speedMul ?? 1);   // .109 다리 파괴 시 느려짐
   // 기계처럼 방향을 꺾지 않아요: 속도 벡터가 서서히 돌고, 개체마다 다른 흔들림(호흡·망설임)이 섞여요.
   const side = V3(-dir.z, 0, dir.x);
   const wander = Math.sin(now * .00037 + t.seed) * .16 + Math.sin(now * .00113 + t.seed * 2.7) * .07;
@@ -2260,7 +2494,7 @@ function updateDragon(t, dt, now) {
   const orbitR = 92 + (t.idx - 9) * 18;
   const tangent = V3(-toC.z * t.orbitDir, 0, toC.x * t.orbitDir);
   const radial = clamp((distC - orbitR) / 40, -1, 1);
-  const desired = tangent.multiplyScalar(17 * rage).addScaledVector(toC, radial * 15 * rage);
+  const desired = tangent.multiplyScalar(17 * rage * (t.speedMul ?? 1)).addScaledVector(toC, radial * 15 * rage * (t.speedMul ?? 1));   // .109 날개(다리) 파괴 시 선회 느려짐
   t.vel.lerp(desired, 1 - Math.exp(-dt * .85));
   t.pos.addScaledVector(t.vel, dt);
   const altT = 30 + (t.idx - 9) * 9 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
@@ -2275,10 +2509,11 @@ function updateDragon(t, dt, now) {
   if (S.playing && !S.over && !S.grabbed) {
     if (!t.tele && now >= t.breathAt && playerDist < 210) {
       t.tele = { until: now + 950, x: S.pos.x, z: S.pos.z, y: S.pos.y };
-      magicCircle(V3(t.tele.x, Math.max(.4, t.tele.y), t.tele.z), 0xff5a3a, 7.5, true);
-      toast('🐉 아스트라곤 브레스 예고! 붉은 원을 벗어나세요', 1300); vibrate(40);
+      t.teleRing = teleRingFx(t.tele.x, Math.max(.4, t.tele.y), t.tele.z, 8.5);   // .109 예고 원(상쇄 가능)
+      toast(t.colossus ? '👑 보스 브레스 예고! 붉은 원을 벗어나거나 강한 스킬로 상쇄하세요' : '🐉 아스트라곤 브레스 예고! 붉은 원을 벗어나세요', 1500); vibrate(40);
     } else if (t.tele) {
       attack = 1 - Math.max(0, t.tele.until - now) / 950;
+      if (t.teleRing) { const pk = 1 + Math.sin(now * .03) * .07; t.teleRing.scale.set(pk, 1, pk); }
       if (now >= t.tele.until) {
         const mouth = new THREE.Vector3(); t.mesh.jaw.getWorldPosition(mouth);
         const to = V3(t.tele.x, t.tele.y + 1, t.tele.z);
@@ -2296,8 +2531,8 @@ function updateDragon(t, dt, now) {
             updateHud(); if (S.hp <= 0) endGame(false);
           }
         } else { toast('🐉 브레스를 피했어요!', 900); }
-        damageBuildings(to.clone().setY(0), 9, 1, '아스트라곤 브레스');
-        t.tele = null; t.breathAt = now + rand(6800, 10800) / rage;
+        damageBuildings(to.clone().setY(0), 9, 1, '아스트라곤 브레스', null, { power: 1.1, glowColor: t.mesh.astragon.palette.glow });
+        clearBossTele(t); t.tele = null; t.breathAt = now + rand(6800, 10800) / rage;
       }
     }
   }
@@ -2418,6 +2653,52 @@ function updateTitans(dt, now) {
     const pB = playerBuilding();
     const stunned = now < (t.stunUntil || 0);
     let moveSpeed = 0;
+    /* .109 보스 예고·상쇄 패턴: 붉은 예고 원 → 양팔 내려찍기. 예고 중 강한 타격이면 상쇄돼요. */
+    if (t.colossus && S.playing && !S.over && !t.breach && !stunned && t.mode !== 'grab' && t.state !== 'jump') {
+      if (!t.bossTele && now >= (t.nextBossTele || 0) && (playerDist < 135 || dist < 75)) {
+        const tx = dist < 60 ? rand(-14, 14) : S.pos.x + S.vel.x * .35;
+        const tz = dist < 60 ? rand(-14, 14) : S.pos.z + S.vel.z * .35;
+        const r = 15 * t.mesh.scale;
+        t.bossTele = { until: now + 1250, x: tx, z: tz, r, ring: teleRingFx(tx, .3, tz, r) };
+        t.smashAnimAt = now;
+        toast('👑 보스 내려찍기 예고! 붉은 원을 벗어나거나 강한 스킬·베기로 상쇄하세요', 1900);
+        mangaWord('예고 !', true); vibrate([45, 30, 60]);
+      } else if (t.bossTele) {
+        const bt = t.bossTele;
+        if (bt.ring) { const pk = 1 + Math.sin(now * .028) * .06; bt.ring.scale.set(pk, 1, pk); }
+        t.vel.multiplyScalar(Math.pow(.04, dt));   // 예고 중엔 멈춰서 힘을 모아요(읽히는 예고)
+        if (now >= bt.until) {
+          clearBossTele(t);
+          t.nextBossTele = now + rand(7500, 10500);
+          t.smashAnimAt = now;
+          const at = V3(bt.x, 0, bt.z);
+          burst(at.clone().add(V3(0, 2, 0)), 0xffaa55, 44, 15, 1, 2);
+          burst(at.clone().add(V3(0, 1, 0)), 0xd8c8ae, 36, 12, 1.2, 2.4);
+          impactGlow(at.clone().setY(1), 0xff7a2a, 2.1);
+          mangaWord('콰아앙 !', true); S.shake = Math.max(S.shake, 1); vibrate([70, 40, 110]);
+          const armWeak = partBroken(t, 'arm');   // 팔 파괴만큼 내려찍기 약화
+          damageBuildings(at, bt.r * .8, armWeak >= 2 ? 1 : 2, '보스 내려찍기', null, { power: 1.9 - armWeak * .5, glowColor: 0xff7a2a });
+          const pd = Math.hypot(S.pos.x - bt.x, S.pos.z - bt.z);
+          if (pd < bt.r && S.pos.y < 16) {
+            if (now < S.barrierUntil) { toast('🛡️ 결계로 보스 내려찍기를 막았어요!'); playerBlockPush(38, t.pos); }
+            else if (now - S.hurtAt > 700) {
+              S.hurtAt = now; S.hp = Math.max(0, S.hp - (armWeak >= 2 ? 10 : armWeak === 1 ? 15 : 20));
+              const away = S.pos.clone().sub(at).setY(0).normalize();
+              S.vel.addScaledVector(away, 30); S.vel.y += 12;
+              S.phys = { tier: 2, t: 0, dur: 1.5, dx: away.x, dz: away.z, down: 0 };
+              toast('👑 보스 내려찍기에 맞았어요!'); updateHud(); if (S.hp <= 0) endGame(false);
+            }
+          }
+          if (Math.hypot(bt.x, bt.z) < 42) {   // 광장 근처면 결계 피해
+            S.village = Math.max(0, S.village - (armWeak >= 2 ? 14 : 30));
+            toast('💎 보스 내려찍기가 보석 광장 결계를 흔들었어요!'); updateHud();
+            if (S.village <= 0) endGame(false);
+          }
+        }
+      }
+    } else if (t.bossTele && (stunned || t.mode === 'grab')) {
+      clearBossTele(t); t.nextBossTele = now + 6000;   // 경직/잡기 중엔 예고 취소
+    }
     if (t.breach && !stunned) { // .106 성벽 돌파: 벽까지 가서 구간을 부수고 들어와요
       const wa=t.wallIdx/72*Math.PI*2, wallPt=V3(Math.cos(wa)*(WORLD-8),0,Math.sin(wa)*(WORLD-8));
       const wd=t.pos.distanceTo(wallPt), rr=Math.hypot(t.pos.x,t.pos.z);
@@ -2515,9 +2796,9 @@ function updateTitans(dt, now) {
         if (b.destroyed || b.tower || b === pB) continue;
         if (Math.hypot(t.pos.x - b.x, t.pos.z - b.z) < Math.max(b.w, b.d) / 2 + 6.5 * t.mesh.scale) {
           t.smashAt = now; t.smashAnimAt = now;
-          const r = damageBuildings(V3(b.x, 0, b.z), .1, t.holeFoe ? 1 : 2, t.holeFoe ? '구멍 침입자' : '거인 주먹');
+          const r = damageBuildings(V3(b.x, 0, b.z), .1, t.holeFoe ? 1 : partBroken(t, 'arm') >= 2 ? 1 : 2, t.holeFoe ? '구멍 침입자' : '거인 주먹', null, { power: t.holeFoe ? .8 : 1.5 });   // .109 양팔 파괴 시 주먹 약화
           if (r.changed) { S.village = Math.max(0, S.village - (t.holeFoe ? 6 : 16)); S.shake = Math.max(S.shake, .65);
-            toast(t.holeFoe ? '🕳️ 구멍 침입자가 건물을 부수고 있어요!' : '🏚️ 거인이 건물을 한 번에 무너뜨렸어요! 막아야 해요!', 1900); updateHud();
+            toast(t.holeFoe ? '🕳️ 구멍 침입자가 건물을 부수고 있어요!' : r.collapsed ? '🏚️ 거인이 건물을 무너뜨렸어요! 막아야 해요!' : '🏚️ 거인이 건물을 부수고 있어요! 막아야 해요!', 1900); updateHud();
             if (S.village <= 0) endGame(false); }
           break;
         }
@@ -2557,6 +2838,23 @@ function updateTitans(dt, now) {
       const elbow = t.mesh.limbs.elbows[ai];
       if (elbow) elbow.rotation.x = -.28 - Math.max(0, Math.sin(t.gait + (ai % 2) * Math.PI - .7)) * (.35 + stride * .55);
     });
+    // .109 부위 파괴 자세: 부러진 팔은 축 늘어지고, 부러진 다리는 끌려요 + 김
+    if (t.parts) {
+      t.mesh.limbs.arms.forEach((arm, ai) => {
+        if (t.parts[ai === 0 ? 'armL' : 'armR']?.broken) {
+          arm.rotation.x = .95 + Math.sin(now * .004 + ai * 2) * .14; arm.rotation.z = (ai ? 1 : -1) * .42;
+          const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = -.12;
+        }
+      });
+      t.mesh.limbs.legs.forEach((leg, li) => {
+        if (t.parts[li === 0 ? 'legL' : 'legR']?.broken) {
+          leg.rotation.x = -.48 + Math.sin(t.gait * .5) * .08;
+          const k = t.mesh.limbs.knees[li]; if (k) k.rotation.x = 1.05;
+        }
+      });
+      if (Math.random() < dt * 1.6 && (partBroken(t, 'arm') + partBroken(t, 'leg')) > 0)
+        burst(t.pos.clone().add(V3(rand(-3, 3), t.mesh.height * rand(.25, .8), rand(-3, 3))), 0xffffff, 4, 2.5, 1.1, 2.2);   // 부위 김
+    }
     // 머리: 몸보다 늦게 따라오는 시선(플레이어를 노려보되 기계처럼 고정되지 않아요)
     const wantHeadYaw = clamp(angleDelta(Math.atan2(S.pos.x - t.pos.x, S.pos.z - t.pos.z), t.yaw), -.65, .65);
     const wantHeadPitch = clamp(Math.atan2((S.pos.y + 1) - (t.pos.y + t.jumpY + t.mesh.height * .9), Math.max(8, playerDist)), -.35, .45);
@@ -2577,6 +2875,10 @@ function updateTitans(dt, now) {
     } else if (t.state === 'jump') {
       // 공중에서 두 팔을 뻗어 잡으려 해요
       t.mesh.limbs.arms.forEach((arm, ai) => { arm.rotation.x = -2.55 + Math.sin(now * .012 + ai * 2) * .22; arm.rotation.z = (ai % 2 ? 1 : -1) * .34; const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = -.35; });
+    } else if (t.bossTele) {   // .109 예고: 양팔을 높이 들어 올려요
+      const raise = clamp(1 - (t.bossTele.until - now) / 1250, 0, 1);
+      t.mesh.limbs.arms.forEach((arm, ai) => { arm.rotation.x = -1.2 - raise * 1.7 + Math.sin(now * .02 + ai) * .06;
+        const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = -.4 - raise * .5; });
     } else if (now - (t.smashAnimAt || 0) < 520) {
       const k = (now - t.smashAnimAt) / 520;
       t.mesh.limbs.arms.forEach((arm, ai) => { arm.rotation.x = ai === 0 ? -2.6 + k * k * 2.7 : .4; const e = t.mesh.limbs.elbows[ai]; if (e) e.rotation.x = ai === 0 ? -.9 + k * .9 : -.3; });
@@ -2609,7 +2911,7 @@ function updateTitans(dt, now) {
     }
     if (dist <= 27 && !t.aggro && now - t.attackAt > 1900) {
       t.attackAt = now;
-      S.village = Math.max(0, S.village - (t.holeFoe ? 8 : t.colossus ? 34 + S.wave * 3 : 18 + S.wave * 3));
+      S.village = Math.max(0, S.village - Math.round((t.holeFoe ? 8 : t.colossus ? 34 + S.wave * 3 : 18 + S.wave * 3) * (partBroken(t, 'arm') >= 2 ? .45 : partBroken(t, 'arm') === 1 ? .7 : 1)));   // .109 팔 파괴 시 결계 타격 약화
       S.shake = Math.max(S.shake, .7);
       burst(V3(rand(-8, 8), rand(8, 24), rand(-8, 8)), 0xffaa55, 24, 10, .8, 1.5);
       toast('💎 거인이 보석 광장 결계를 때리고 있어요!'); mangaWord('쩌적 !', true);
@@ -2623,7 +2925,7 @@ function updateTitans(dt, now) {
     }
     if (!S.grabbed && t.mode !== 'climb' && playerDist < (t.aggro ? 13.5 : 11) * t.mesh.scale && S.pos.y < t.pos.y + t.mesh.height * .9 && now - t.attackAt > 1500 && now - S.hurtAt > 900 && now >= S.barrierUntil) {
       t.attackAt = now; S.hurtAt = now;
-      S.hp = Math.max(0, S.hp - 16);
+      S.hp = Math.max(0, S.hp - (partBroken(t, 'arm') >= 2 ? 7 : partBroken(t, 'arm') === 1 ? 11 : 16));   // .109 팔 파괴 약화
       const away = S.pos.clone().sub(t.pos).setY(0).normalize();
       S.vel.addScaledVector(away, 22); S.vel.y += 10;
       S.phys = { tier: 2, t: 0, dur: 1.5, dx: away.x, dz: away.z, down: 0 };   // 세게 맞으면 날아가 눕고 굴러 일어나요
@@ -2666,11 +2968,12 @@ function roofHeightAt(b, pos) {
     return q <= 1 ? b.top - (b.top - b.roofBase) * q : 0;
   }
   const damaged = b.damageStage > 0;
-  const apex = damaged ? b.h * .84 + Math.max(b.w, b.d) * .1592 : b.top;
-  const base = damaged ? b.h * .84 - 1.1 + Math.max(b.w, b.d) * .0608 : b.roofBase;
+  const hK = b.damageStage >= 2 ? .78 : b.damageStage === 1 ? .985 : 1;   // .109 단계별 지붕 높이
+  const apex = damaged ? b.h * hK + Math.max(b.w, b.d) * .1592 : b.top;
+  const base = damaged ? b.h * hK - 1.1 + Math.max(b.w, b.d) * .0608 : b.roofBase;
   const q = Math.max(Math.abs(l.x) / (b.w * .54), Math.abs(l.z) / (b.d * .54));
   if (q <= 1) return apex - (apex - base) * q; // 지붕 경사면을 그대로 밟아 캐릭터가 지붕 속에 숨지 않아요
-  if (Math.abs(l.x) <= b.w / 2 && Math.abs(l.z) <= b.d / 2) return damaged ? b.h * .84 : b.h;
+  if (Math.abs(l.x) <= b.w / 2 && Math.abs(l.z) <= b.d / 2) return damaged ? b.h * hK : b.h;
   return 0;
 }
 function wallTopY() { return 120 * (1 + ((S.stage || 1) - 1) * .05); }
@@ -3166,7 +3469,7 @@ $('handBtn').addEventListener('click', async () => {
 /* ---------- 시작/종료/루프 ---------- */
 function resetGame(stageArg, opts = {}) {
   const stage = clamp(stageArg || loadProgress().stage || 1, 1, 4);
-  for (const t of titans) scene.remove(t.mesh.root);
+  for (const t of titans) { clearBossTele(t); scene.remove(t.mesh.root); }
   titans.length = 0;
   holePortals.forEach((p) => scene.remove(p.g)); holePortals.length = 0; particles.forEach((p) => scene.remove(p.mesh)); particles.length = 0;
   skillShots.forEach((sh) => scene.remove(sh.group)); skillShots.length = 0;
@@ -3278,7 +3581,7 @@ function loop(nowMs) {
       xh.style.opacity = S.playing && !S.over ? '1' : '0';
       const _aimNow = S.playing ? skillTargetPoint() : null; xh.classList.toggle('lock', !!((_aimNow && _aimNow.locked) || (titanChg && titanChg.locked))); xh.classList.toggle('charging', !!titanChg); xh.classList.toggle('wire', !!(S.wire || S.flyTarget)); xh.title = _aimNow ? Math.round(_aimNow.dist) + 'm' : '';
       xh.style.transform = `translate(${Math.round(titanAimRet.x * innerWidth * .5)}px,${Math.round(titanAimRet.y * innerHeight * .5)}px)`; } }
-  updateParticles(dt * (isSlow() ? .4 : 1)); tickBigBirds(nowMs);
+  updateParticles(dt * (isSlow() ? .4 : 1)); updateDebris(dt * (isSlow() ? .4 : 1)); tickBigBirds(nowMs);
   { const fc=new URLSearchParams(location.search).get('fixedcam'); // .106 고정 카메라 전/후 점검
     if(fc){ const P={plaza:[0,26,120,0,14,0],wall:[0,150,WORLD+90,0,40,0],village:[150,90,190,0,20,0]}[fc];
       if(P){ camera.position.set(P[0],P[1],P[2]); camera.lookAt(P[3],P[4],P[5]); window.__fixedCam=fc; } } }
@@ -3297,6 +3600,6 @@ function loop(nowMs) {
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD, holePortals, openHolePortal, spawnHoleFoe, updateHoleInvasion, holeCap, holeInterval };
+window.TitanDebug = { wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD, holePortals, openHolePortal, spawnHoleFoe, updateHoleInvasion, holeCap, holeInterval, initTitanParts, damageTitanPart, titanPartAt, partBroken, counterBossTele, clearBossTele, teleRingFx, debrisPool, crackMeshes, impactGlow, updateDebris };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
