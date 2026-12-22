@@ -220,3 +220,28 @@ button,canvas,img{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag
 #startPanel,#endPanel{touch-action:pan-y}
 .panel{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .panel button{touch-action:pan-y}
+
+/* .111 실사 베기선: 화면을 가로지르는 칼빛 한 줄 */
+#realSlashFx{position:fixed;left:-10%;top:50%;width:120%;height:3px;pointer-events:none;z-index:57;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 35%,#fff 50%,rgba(255,255,255,.95) 65%,transparent);
+  box-shadow:0 0 12px 2px rgba(220,235,255,.8);transform:rotate(var(--rot,-18deg)) scaleX(.2)}
+#realSlashFx.on{animation:rslash .2s ease-out}
+#realSlashFx.crit{height:5px;background:linear-gradient(90deg,transparent,rgba(255,200,190,.95) 35%,#fff 50%,rgba(255,200,190,.95) 65%,transparent);box-shadow:0 0 18px 4px rgba(255,120,100,.7)}
+@keyframes rslash{0%{opacity:0;transform:rotate(var(--rot)) scaleX(.15)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--rot)) scaleX(1.1)}}
+
+/* .111 스토리 장면: 영화처럼 위아래 검은 띠 + 대사 */
+#storyScene{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;transition:opacity .35s}
+#storyScene.on{opacity:1;pointer-events:auto}
+#storyScene .ss-bar{position:absolute;left:0;right:0;background:#000;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#storyScene .ss-bar.top{top:0;height:11vh;transform:translateY(-100%)}
+#storyScene .ss-bar.bot{bottom:0;min-height:19vh;transform:translateY(100%);display:flex;flex-direction:column;justify-content:center;padding:1.2vh 7vw 2.4vh;box-sizing:border-box}
+#storyScene.on .ss-bar{transform:none}
+#storyScene .ss-who{color:#e8b27a;font-weight:800;font-size:clamp(13px,1.9vh,18px);letter-spacing:.04em;margin-bottom:.6vh}
+#storyScene .ss-line{color:#f4efe6;font-size:clamp(15px,2.5vh,24px);line-height:1.5;min-height:3em;text-shadow:0 1px 2px #000}
+#storyScene .ss-line.narr{color:#d9d2c4;font-style:italic}
+#storyScene .ss-skip{position:absolute;right:2.5vw;top:-5.2vh;background:rgba(0,0,0,.55);color:#eee;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:6px 12px;font-size:13px}
+
+/* .111 친구 협동 상태 */
+#coopChip{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:40;pointer-events:none;
+  background:rgba(20,14,10,.62);color:#ffe6c8;font-weight:800;font-size:12px;padding:4px 10px;border-radius:12px;border:1px solid rgba(255,220,180,.3)}
+#coopChip.linked{border-color:rgba(120,230,140,.6)} #coopChip.lost{border-color:rgba(255,170,80,.7);color:#ffd2a0}

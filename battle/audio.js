@@ -120,16 +120,16 @@ export const Sfx = {
   },
   boom(pan = 0) { if(!gate('boom',2,140))return; panNext = pan; noise(0.36, 0.22, 620); tone(150, 45, 0.4, 0.16, 'sine'); tone(60, 32, 0.55, 0.12, 'sine'); tone(392, 392, 0.5, calm === 'quiet' ? 0.02 : 0.045, 'triangle'); tone(587, 587, 0.45, calm === 'quiet' ? 0.015 : 0.035, 'triangle'); noise(0.12, 0.08, 5200, 'highpass'); panNext = 0; },
   clash() { if(!gate('clash',3,180))return; tone(880, 1320, 0.28, 0.12, 'triangle'); tone(1320, 1760, 0.24, 0.08, 'sine'); noise(0.3, 0.18, 900); tone(70, 34, 0.5, 0.14, 'sine'); },
-  bgm(on = true, kind = 'battle') { // v76 사용자가 준 두 곡 전체를 그대로 — 다른 곡·절차 음악으로 바꾸지 않아요
+  bgm(on = true, kind = 'battle', gain = 1) { // v76 사용자가 준 두 곡 전체를 그대로 — 다른 곡·절차 음악으로 바꾸지 않아요
     if (!on) { if (Sfx._bgmEl) { try { Sfx._bgmEl.pause(); } catch (e) {} } Sfx._bgmKind = null; return; }
     if (muted) return;
-    const vol = () => (calm === 'quiet' ? 0.16 : calm === 'flashy' ? 0.42 : 0.3) * (micDuck ? MIC_DUCK : 1);
+    const vol = () => (calm === 'quiet' ? 0.16 : calm === 'flashy' ? 0.42 : 0.3) * (micDuck ? MIC_DUCK : 1) * gain;   // .111 gain: 모드별로 더 잔잔하게
     Sfx._bgmVol = vol;
     try {
       if (!Sfx._bgmEl) { Sfx._bgmEl = new Audio(); Sfx._bgmEl.loop = true; Sfx._bgmEl.preload = 'auto'; }
       if (Sfx._bgmKind !== kind) {
         Sfx._bgmKind = kind;
-        import(kind === 'sky' ? './bgm-sky.js?v=2026.12.23.110' : './bgm-battle.js?v=2026.12.23.110').then((m) => {
+        import(kind === 'sky' ? './bgm-sky.js?v=2026.12.23.111' : './bgm-battle.js?v=2026.12.23.111').then((m) => {
           if (Sfx._bgmKind !== kind) return;
           const bin = atob(m.BGM);
           const bytes = new Uint8Array(bin.length);
@@ -146,6 +146,12 @@ export const Sfx = {
     } catch (e) {}
   },
   crash(pan = 0) { if(!gate('crash',3,200))return; panNext = pan; noise(0.7, 0.24, 420); tone(90, 35, 0.7, 0.16, 'sine'); tone(48, 28, 0.9, 0.13, 'sine'); panNext = 0; },
+  /* .111 거인 진격 잔잔한 효과음(작게, 겹치면 쿨다운) */
+  wire() { if(!gate('wire',1,120))return; tone(2400, 900, 0.09, 0.035, 'triangle'); noise(0.08, 0.04, 3200, 'highpass'); },
+  gas(k = 1) { if(!gate('gas',1,140))return; noise(0.22, 0.035 * k, 2800, 'highpass', .7); },
+  cut(crit) { if(!gate('cut',2,90))return; noise(0.12, 0.07, 4200, 'bandpass', 1.4); tone(crit ? 200 : 260, 70, 0.14, crit ? 0.09 : 0.06, 'sine'); if (crit) setTimeout(() => noise(0.5, 0.04, 1800, 'highpass', .6), 120); },
+  step(v = 1) { if(!gate('step',1,180))return; tone(58, 34, 0.32, 0.07 * v, 'sine'); noise(0.2, 0.03 * v, 180); },
+  fall() { if(!gate('fall',3,600))return; tone(48, 26, 0.9, 0.12, 'sine', 3); noise(0.8, 0.08, 260, 'lowpass', 1, 3); },
   ward(on) { tone(on ? 660 : 330, on ? 990 : 220, 0.22, 0.1, 'triangle'); },
   /* ✨ 저스트 패링 — 쨍! 하는 쇳소리 */
   parry() { if(!gate('parry',3,150))return; tone(1760, 2400, 0.16, 0.13, 'triangle'); tone(2640, 3200, 0.1, 0.07, 'sine'); noise(0.12, 0.12, 5200, 'highpass'); },

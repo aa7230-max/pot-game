@@ -209,6 +209,7 @@ export function buildRealTitan(THREE, scene, scale = 1, kind = 0, opts = {}) {
   const skull = ell(1.62, 1.95, 1.8); skull.position.set(0, .25 * s, -.1 * s); head.add(skull);
   const face = ell(1.42, 1.55, 1.25); face.position.set(0, -.35 * s, .55 * s); head.add(face);
   const brow = ell(1.32, .32, .45); brow.position.set(0, .48 * s, 1.5 * s); head.add(brow);
+  const eyes = [];
   for (const side of [-1, 1]) {
     const cheek = ell(.62, .48, .5); cheek.position.set(side * .95 * s, -.32 * s, 1.35 * s); head.add(cheek);
     const ear = ell(.22, .62, .42); ear.position.set(side * 1.58 * s, .02 * s, .1 * s); ear.rotation.y = side * .35; head.add(ear);
@@ -220,7 +221,7 @@ export function buildRealTitan(THREE, scene, scale = 1, kind = 0, opts = {}) {
     const lidT = new THREE.Mesh(new THREE.SphereGeometry(.33 * s, 16, 10, 0, Math.PI * 2, 0, Math.PI * .42), skin); lidT.rotation.x = .25; eyeG.add(lidT);
     const lidB = new THREE.Mesh(new THREE.SphereGeometry(.325 * s, 16, 10, 0, Math.PI * 2, Math.PI * .7, Math.PI * .3), skin); eyeG.add(lidB);
     const socket = ell(.42, .28, .2); socket.position.set(side * .58 * s, .38 * s, 1.52 * s); head.add(socket); // 눈두덩
-    eyeG.userData.iris = iris;
+    eyeG.userData.iris = iris; eyeG.userData.lidT = lidT; eyeG.userData.lidB = lidB; eyes.push(eyeG);
   }
   const nose = ell(.28, .55, .38); nose.position.set(0, -.12 * s, 1.88 * s); nose.rotation.x = -.25; head.add(nose);
   const noseTip = ell(.3, .24, .26); noseTip.position.set(0, -.5 * s, 2.0 * s); head.add(noseTip);
@@ -326,9 +327,12 @@ export function buildRealTitan(THREE, scene, scale = 1, kind = 0, opts = {}) {
   const blobM = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .32, depthWrite: false, map: radialTex(THREE) });
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(9.5 * s, 9.5 * s), blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = .07; root.add(blob);
 
+  // .111 태블릿·폰 성능: 함께 움직이는 조각들을 재질별로 한 덩어리로 합쳐 그리기 횟수를 ~156 → ~40으로
+  mergeRigid(THREE, root, [root, head, jaw, torso, neck, ...limbs.arms, ...(limbs.elbows || []), ...limbs.legs, ...limbs.knees],
+    new Set([nape, napeRing, hpBar, hpFill, blob, ...Object.values(limbs.cracks), ...eyes]));
   root.traverse((o) => { if (o.isMesh && o.material === skin) { o.castShadow = shadow; o.receiveShadow = false; } });
   scene.add(root);
-  return { root, head, nape, napeRing, limbs, scale: s, height: H, hpBar, hpFill, jaw, torso, variant: type, sun: null, sunRays: null, skin, real: true, blob };
+  return { root, head, nape, napeRing, limbs, scale: s, height: H, hpBar, hpFill, jaw, torso, variant: type, sun: null, sunRays: null, skin, real: true, blob, eyes, cuts: [] };
 }
 
 let _radial = null;
@@ -434,4 +438,185 @@ export function createSky(THREE, scene) {
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2200, 32, 16), matl); dome.renderOrder = -10; scene.add(dome);
   return { dome, set(top, horizon, sun) { matl.uniforms.top.value.setHex(top); matl.uniforms.horizon.value.setHex(horizon); if (sun != null) matl.uniforms.sunCol.value.setHex(sun); }, sunDir: matl.uniforms.sunDir.value };
+}
+
+/* ================= .111 웅장한 도시·속도감·베인 자국·살점 ================= */
+function gableGeo(THREE) {
+  const P = [], U = [];
+  const tri = (a, b, c, ua, ub, uc) => { P.push(...a, ...b, ...c); U.push(...ua, ...ub, ...uc); };
+  const A = [-.5, 0, .5], B = [.5, 0, .5], C = [.5, 1, 0], D = [-.5, 1, 0], E = [-.5, 0, -.5], F = [.5, 0, -.5];
+  tri(A, B, C, [0, 0], [1, 0], [1, 1]); tri(A, C, D, [0, 0], [1, 1], [0, 1]);
+  tri(F, E, D, [0, 0], [1, 0], [1, 1]); tri(F, D, C, [0, 0], [1, 1], [0, 1]);
+  tri(E, A, D, [0, 0], [1, 0], [.5, .6]); tri(B, F, C, [0, 0], [1, 0], [.5, .6]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.computeVertexNormals(); return g;
+}
+/* 벽 바깥 바깥: 끝없이 이어지는 지붕의 바다 + 두 번째 거대 성벽 + 먼 첨탑. 벽 위로 날아오르면 도시가 얼마나 넓은지 보여요. */
+export function createFarCity(THREE, scene, T, opts = {}) {
+  const { inner = 395, outer = 545, isPad = false } = opts, r = rng(7717);
+  const group = new THREE.Group(); group.name = 'far-city';
+  const N = isPad ? 340 : 720;
+  const wallTex = T.wall.clone(); wallTex.needsUpdate = true; wallTex.repeat.set(1, 1.4);
+  const bodyM = new THREE.MeshStandardMaterial({ map: wallTex, roughness: .92 });
+  const roofM = new THREE.MeshStandardMaterial({ map: T.roof, normalMap: T.roofN, roughness: .8, side: THREE.DoubleSide });
+  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bodyM, N);
+  const roof = new THREE.InstancedMesh(gableGeo(THREE), roofM, N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  const roofCols = [0x8e4a32, 0x7a3f2d, 0x6a5a52, 0xa25e3c, 0x5f4a3c], bodyCols = [0xe6dcc8, 0xd8cab2, 0xcfc2ae, 0xe8d6c0];
+  for (let i = 0; i < N; i++) {
+    const a = r() * Math.PI * 2, rad = inner + Math.pow(r(), .8) * (outer - inner - 22);
+    const w = 10 + r() * 12, d = 9 + r() * 10, h = 12 + r() * 26 + (rad < inner + 40 ? 8 : 0);
+    const rot = -a + (r() < .5 ? 0 : Math.PI / 2) + (r() - .5) * .2;
+    e.set(0, rot, 0); q.setFromEuler(e);
+    p.set(Math.cos(a) * rad, h / 2, Math.sin(a) * rad); sc.set(w, h, d); m.compose(p, q, sc); body.setMatrixAt(i, m);
+    body.setColorAt(i, new THREE.Color(bodyCols[i % 4]));
+    const ridgeX = w >= d, span = (ridgeX ? d : w) * 1.12, len = (ridgeX ? w : d) * 1.08;
+    e.set(0, rot + (ridgeX ? 0 : Math.PI / 2), 0); q.setFromEuler(e);
+    p.set(Math.cos(a) * rad, h - .1, Math.sin(a) * rad); sc.set(len, span * .38, span); m.compose(p, q, sc); roof.setMatrixAt(i, m);
+    roof.setColorAt(i, new THREE.Color(roofCols[i % 5]));
+  }
+  group.add(body, roof);
+  // 두 번째 거대 성벽(안쪽 벽보다 더 높고 길어요)
+  const SEG = 110, R2 = outer, wallH = 168;
+  const stoneM = new THREE.MeshStandardMaterial({ map: T.stone, normalMap: T.stoneN, roughness: .95, color: 0xb8b0a4 });
+  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(1, wallH, 10), stoneM, SEG);
+  const crenel = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 4, 11.5), new THREE.MeshStandardMaterial({ color: 0x8a8274, roughness: .95 }), SEG);
+  const segLen = 2 * Math.PI * R2 / SEG + 1.2;
+  for (let i = 0; i < SEG; i++) { const a = i / SEG * Math.PI * 2;
+    e.set(0, -a + Math.PI / 2, 0); q.setFromEuler(e);
+    p.set(Math.cos(a) * R2, wallH / 2, Math.sin(a) * R2); sc.set(segLen, 1, 1); m.compose(p, q, sc); wall.setMatrixAt(i, m);
+    p.y = wallH + 2; m.compose(p, q, sc); crenel.setMatrixAt(i, m); }
+  group.add(wall, crenel);
+  const TW = 20, tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(11, 13, wallH + 26, 12), stoneM, TW);
+  const tRoof = new THREE.InstancedMesh(new THREE.ConeGeometry(14.5, 22, 12), new THREE.MeshStandardMaterial({ color: 0x6a3a2c, roughness: .85 }), TW);
+  sc.set(1, 1, 1); e.set(0, 0, 0); q.setFromEuler(e);
+  for (let i = 0; i < TW; i++) { const a = (i + .5) / TW * Math.PI * 2;
+    p.set(Math.cos(a) * R2, (wallH + 26) / 2, Math.sin(a) * R2); m.compose(p, q, sc); tower.setMatrixAt(i, m);
+    p.y = wallH + 26 + 11; m.compose(p, q, sc); tRoof.setMatrixAt(i, m); }
+  group.add(tower, tRoof);
+  // 먼 첨탑·종탑: 하늘선에 우뚝(규모감)
+  const SP = 9, spire = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: wallTex, roughness: .92, color: 0xd8ccb8 }), SP), spireTop = new THREE.InstancedMesh(new THREE.ConeGeometry(.75, 1, 4), new THREE.MeshStandardMaterial({ color: 0x4a5a5e, roughness: .6, metalness: .3 }), SP);
+  for (let i = 0; i < SP; i++) { const a = r() * Math.PI * 2, rad = inner + 40 + r() * (outer - inner - 80), h = 70 + r() * 45, w = 11 + r() * 5;
+    e.set(0, -a + Math.PI / 4, 0); q.setFromEuler(e);
+    p.set(Math.cos(a) * rad, h / 2, Math.sin(a) * rad); sc.set(w, h, w); m.compose(p, q, sc); spire.setMatrixAt(i, m);
+    e.set(0, -a, 0); q.setFromEuler(e); p.y = h + w * 1.6; sc.set(w * 1.05, w * 3.2, w * 1.05); m.compose(p, q, sc); spireTop.setMatrixAt(i, m); }
+  group.add(spire, spireTop);
+  // 땅(벽 바깥 들판까지 덮게)
+  const ground = new THREE.Mesh(new THREE.RingGeometry(inner - 30, outer + 400, 96, 1), new THREE.MeshStandardMaterial({ map: T.grass, color: 0xb8b8a0, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.25; group.add(ground);
+  group.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = !isPad && o === ground; } });
+  scene.add(group);
+  return { group, roof, body, setRoofs(cols) { for (let i = 0; i < N; i++) roof.setColorAt(i, new THREE.Color(cols[i % cols.length])); roof.instanceColor.needsUpdate = true; } };
+}
+
+/* 빠르게 날 때 카메라 주변을 스치는 바람 줄기(3D). 속도에 비례해 길어지고 진해져요. */
+export function createSpeedStreaks(THREE, camera, n = 90) {
+  const pos = new Float32Array(n * 6), seeds = [];
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const lines = new THREE.LineSegments(geo, mat); lines.frustumCulled = false; lines.renderOrder = 999; camera.add(lines);
+  for (let i = 0; i < n; i++) seeds.push({ a: Math.random() * Math.PI * 2, r: 1.6 + Math.random() * 4.5, z: -Math.random() * 40 });
+  let k = 0;
+  function update(dt, speed) {
+    const target = Math.max(0, Math.min(1, (speed - 24) / 40)); k += (target - k) * Math.min(1, dt * 6);
+    mat.opacity = k * .38; lines.visible = k > .02; if (!lines.visible) return;
+    const len = 1.5 + k * 9, v = speed * 1.4;
+    for (let i = 0; i < n; i++) { const s = seeds[i]; s.z += v * dt; if (s.z > 2) { s.z = -40 - Math.random() * 10; s.a = Math.random() * Math.PI * 2; s.r = 1.6 + Math.random() * 4.5; }
+      const x = Math.cos(s.a) * s.r * (1 + -s.z * .05), y = Math.sin(s.a) * s.r * .7 * (1 + -s.z * .05);
+      pos.set([x, y, s.z, x, y, s.z - len], i * 6); }
+    geo.attributes.position.needsUpdate = true;
+  }
+  return { update, lines };
+}
+
+/* 베인 자국: 거인 살에 남는 깊은 칼자국(검붉은 홈 + 하얗게 김 나는 가장자리). 거인 몸에 붙어 같이 움직여요. */
+export function createCutMarks(THREE) {
+  const [c, g] = canvas(128, 32);
+  const gr = g.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, 'rgba(255,220,210,0)'); gr.addColorStop(.3, 'rgba(200,60,50,.9)');
+  gr.addColorStop(.5, 'rgba(70,6,4,1)'); gr.addColorStop(.7, 'rgba(200,60,50,.9)'); gr.addColorStop(1, 'rgba(255,220,210,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 16); g.quadraticCurveTo(64, -2, 128, 16); g.quadraticCurveTo(64, 34, 0, 16); g.fill();
+  const map = new THREE.CanvasTexture(c);
+  const geo = new THREE.PlaneGeometry(1, .26);
+  const mat = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .4, emissive: 0x3a0402, emissiveIntensity: .6, polygonOffset: true, polygonOffsetFactor: -4, side: THREE.DoubleSide });
+  const _c = new THREE.Vector3(), _n = new THREE.Vector3(), _l = new THREE.Vector3();
+  function add(titanMesh, point, len = 3, angle = 0) {
+    if (!titanMesh || !titanMesh.root) return null;
+    const cut = new THREE.Mesh(geo, mat); cut.scale.set(len, len, 1); cut.renderOrder = 5;
+    titanMesh.root.updateMatrixWorld(true);
+    titanMesh.root.getWorldPosition(_c); _c.y = point.y;
+    _n.copy(point).sub(_c); if (_n.lengthSq() < .01) _n.set(0, 0, 1); _n.normalize();
+    const at = point.clone().addScaledVector(_n, .25 * titanMesh.scale);
+    titanMesh.root.add(cut); _l.copy(at); titanMesh.root.worldToLocal(_l); cut.position.copy(_l);
+    const look = at.clone().add(_n); titanMesh.root.worldToLocal(look); cut.lookAt(look); cut.rotateZ(angle);
+    // root 크기 보정(root가 축소돼도 자국은 그대로)
+    const ws = new THREE.Vector3(); titanMesh.root.getWorldScale(ws); cut.scale.divideScalar(Math.max(.01, ws.x));
+    titanMesh.cuts.push(cut); if (titanMesh.cuts.length > 10) { const old = titanMesh.cuts.shift(); old.parent && old.parent.remove(old); }
+    return cut;
+  }
+  return { add };
+}
+
+/* 살점: 베는 순간 작은 조각이 튀었다가 떨어지며 김으로 증발(인스턴스 1번 그리기). */
+export function createGibs(THREE, scene, max = 160) {
+  const geo = new THREE.IcosahedronGeometry(.5, 1); geo.scale(1, .62, .85);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .45, emissive: 0x2a0402 });
+  const mesh = new THREE.InstancedMesh(geo, mat, max); mesh.frustumCulled = false; scene.add(mesh);
+  const P = []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < max; i++) { mesh.setMatrixAt(i, zero); mesh.setColorAt(i, new THREE.Color(0xc44a3c)); }
+  let head = 0;
+  function burst(p, dir, n = 8, size = 1, onLand) {
+    for (let i = 0; i < n; i++) { const g = P[head] || (P[head] = {});
+      g.p = p.clone(); g.v = dir.clone().multiplyScalar(8 + Math.random() * 10).add(new THREE.Vector3((Math.random() - .5) * 10, 4 + Math.random() * 9, (Math.random() - .5) * 10));
+      g.r = new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6); g.rv = new THREE.Vector3((Math.random() - .5) * 18, (Math.random() - .5) * 18, (Math.random() - .5) * 18);
+      g.s = size * (.35 + Math.random() * .75); g.life = 0; g.max = 1.6 + Math.random() * .8; g.on = true; g.land = onLand; g.landed = false;
+      mesh.setColorAt(head, new THREE.Color().setHSL(.985 + Math.random() * .015, .5, .24 + Math.random() * .14));
+      head = (head + 1) % max; }
+    mesh.instanceColor.needsUpdate = true;
+  }
+  function update(dt) {
+    let any = false;
+    for (let i = 0; i < P.length; i++) { const g = P[i]; if (!g || !g.on) continue; any = true;
+      g.life += dt; if (g.life > g.max) { g.on = false; mesh.setMatrixAt(i, zero); continue; }
+      g.v.y -= 30 * dt; g.p.addScaledVector(g.v, dt); g.r.addScaledVector(g.rv, dt);
+      if (g.p.y < .2) { g.p.y = .2; g.v.multiplyScalar(.3); g.v.y = Math.abs(g.v.y) * .2; g.rv.multiplyScalar(.5); if (!g.landed) { g.landed = true; g.land && g.land(g.p); } }
+      const fade = g.life > g.max - .5 ? (g.max - g.life) / .5 : 1;
+      e.set(g.r.x, g.r.y, g.r.z); q.setFromEuler(e); sc.setScalar(g.s * fade); m.compose(g.p, q, sc); mesh.setMatrixAt(i, m); }
+    if (any) mesh.instanceMatrix.needsUpdate = true;
+  }
+  return { burst, update, mesh };
+}
+
+/* 피벗(움직이는 관절) 아래의 고정된 조각들을 재질별로 한 지오메트리로 굽기 */
+function mergeRigid(THREE, root, pivots, keep) {
+  const pivotSet = new Set(pivots.filter(Boolean));
+  const keepAll = new Set();
+  keep.forEach((o) => o && o.traverse((c) => keepAll.add(c)));
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), nm = new THREE.Matrix3();
+  for (const P of pivotSet) {
+    const buckets = new Map();
+    const walk = (o) => { for (const c of o.children) {
+      if (keepAll.has(c) || pivotSet.has(c)) continue;
+      if (c.isMesh && !c.isInstancedMesh && c.geometry && c.geometry.attributes.position && c.material && !Array.isArray(c.material)) {
+        const b = buckets.get(c.material) || []; b.push(c); buckets.set(c.material, b); }
+      if (c.children.length) walk(c); } };
+    walk(P);
+    inv.copy(P.matrixWorld).invert();
+    for (const [matl, list] of buckets) {
+      if (list.length < 2) continue;
+      let count = 0; const parts = [];
+      for (const m of list) { let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        rel.multiplyMatrices(inv, m.matrixWorld); g.applyMatrix4(rel);
+        if (!g.attributes.normal) g.computeVertexNormals(); parts.push(g); count += g.attributes.position.count; }
+      const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2); let o3 = 0, o2 = 0;
+      for (const g of parts) { pos.set(g.attributes.position.array, o3); nor.set(g.attributes.normal.array, o3);
+        if (g.attributes.uv) uv.set(g.attributes.uv.array, o2); o3 += g.attributes.position.count * 3; o2 += g.attributes.position.count * 2; g.dispose(); }
+      const mg = new THREE.BufferGeometry();
+      mg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); mg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      mg.computeBoundingSphere();
+      const merged = new THREE.Mesh(mg, matl); merged.castShadow = list[0].castShadow; P.add(merged);
+      for (const m of list) m.parent && m.parent.remove(m);
+    }
+  }
 }
