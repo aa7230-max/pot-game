@@ -1,18 +1,21 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.21.109';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.21.109';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.21.109';
-import { createVfx } from '../battle/vfx.js?v=2026.12.21.109';
-import { Sfx } from '../battle/audio.js?v=2026.12.21.109';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.21.109';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.21.109';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.21.109';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.21.109';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.21.109';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.21.109';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.21.109'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createHands } from '../battle/gesture.js?v=2026.12.23.111';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.111';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.111';
+import { createVfx } from '../battle/vfx.js?v=2026.12.23.111';
+import { Sfx } from '../battle/audio.js?v=2026.12.23.111';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.111';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.111';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.111';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.111';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.111';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.111';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.23.111'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createCoop } from './coop.js?v=2026.12.23.111'; // .111 친구와 온라인 협동
+import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.111'; // .111 스토리 장면
+import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs } from './real.js?v=2026.12.23.111'; // .110 실사풍
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -24,12 +27,15 @@ const srand = (a, b) => { _seedState |= 0; _seedState = (_seedState + 0x6D2B79F5
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const WORLD = 380; // .104 공간 확장: 벽·스폰을 넓혀 광장까지의 전장을 길게
 const isPad = Math.min(innerWidth, innerHeight) > 700 || /iPad|Tablet/i.test(navigator.userAgent);
+/* .110 실사풍이 기본. ?look=classic 이면 예전 만화풍 거인·건물로 돌아가요. */
+const REAL = new URLSearchParams(location.search).get('look') !== 'classic';
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' });   // v65 AA
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isPad ? 1.5 : 1.75, Math.sqrt(2100000 / Math.max(1, innerWidth * innerHeight))));
 renderer.shadowMap.enabled = !isPad;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 /* .104 ACES+sRGB는 거인전 색이 씻겨 나가(헤드리스 확인) 적용 보류 — 색 팔레트 재작업과 함께 .105에서 */
+if (REAL) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18; renderer.physicallyCorrectLights = false; }
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf2b879); // 석양 성벽 마을 스킨(원본 이미지 복제 없이 분위기만 재해석)
 scene.fog = new THREE.Fog(0xd98d63, 430, 1650); // 영상처럼 광활하게: 먼 벽·능선이 보이게 안개를 뒤로
@@ -48,6 +54,16 @@ sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -195; sun.shadow.camera.right = 195;
 sun.shadow.camera.top = 195; sun.shadow.camera.bottom = -195;
 scene.add(sun);
+const realTex = REAL ? makeRealTextures(THREE, isPad) : null;
+const realSky = REAL ? createSky(THREE, scene) : null;
+const smoke = createSmoke(THREE, scene, isPad ? 260 : 460);   // 💨 증기·가스·핏안개 (그리기 1번)
+const bladeTrails = createBladeTrails(THREE, scene);
+const speedStreaks = REAL ? createSpeedStreaks(THREE, camera, isPad ? 50 : 90) : null;   // .111 비행 바람 줄기
+if (REAL && !camera.parent) scene.add(camera);
+const cutMarks = REAL ? createCutMarks(THREE) : null;   // .111 거인 살에 남는 칼자국
+const gibs = REAL ? createGibs(THREE, scene, isPad ? 90 : 160) : null;   // .111 베는 순간 튀는 살점(떨어지면 김으로)
+let farCity = null;
+if (realSky) { realSky.sunDir.copy(V3(-580, 230, -760).normalize()); }
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -196,7 +212,7 @@ function buildTown() {
       pa.setXYZ(i, x * bulge + Math.sin(y * 5.1 + z * 3.3) * .006, y, z * bulge + Math.cos(y * 4.3 + x * 3.7) * .006); }
     bodyGeo.computeVertexNormals(); }
   const body = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: .94 }), spots.length);
-  const roof = new THREE.InstancedMesh(new THREE.ConeGeometry(.78, .32, 4), new THREE.MeshStandardMaterial({ map: roofTex, roughness: .95 }), spots.length);
+  const roof = new THREE.InstancedMesh(gableRoofGeo(), new THREE.MeshStandardMaterial({ map: roofTex, roughness: .95, side: THREE.DoubleSide }), spots.length); // .111 맞배지붕(비틀림 없이 벽과 나란히)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = V3(), p = V3();
   const colors = [0xf2e3c2, 0xe7cfae, 0xd8c7a8, 0xf0d2b8, 0xe3d7bd, 0xcdbb9d];
   spots.forEach((b, i) => {
@@ -204,12 +220,12 @@ function buildTown() {
     p.set(b.x, b.h / 2, b.z); s.set(b.w, b.h, b.d); m.compose(p, q, s); body.setMatrixAt(i, m);
     const bodyColor = colors[i % colors.length];
     body.setColorAt(i, new THREE.Color(bodyColor));
-    e.set(0, b.rot + Math.PI / 4, 0); q.setFromEuler(e);
-    const avgSide=(b.w+b.d)/2; p.set(b.x, b.h + avgSide * .12, b.z); s.set(b.w * 1.08, avgSide * .5, b.d * 1.08); m.compose(p, q, s); roof.setMatrixAt(i, m);
+    const R = roofShape(b); e.set(0, b.rot + (R.ridgeX ? 0 : Math.PI / 2), 0); q.setFromEuler(e);
+    p.set(b.x, b.h - .1, b.z); s.set(R.len, R.rh, R.span); m.compose(p, q, s); roof.setMatrixAt(i, m);
     const roofColor = [0x9b4f35, 0x7a3f2d, 0x5f6d72, 0xb06a42, 0x8a5a3c][i % 5];
     roof.setColorAt(i, new THREE.Color(roofColor));
     buildings.push({ ...b, index: i, bodyColor, roofColor, hp: b.type==='long'||b.type==='deep' ? 3 : 2, maxHp: b.type==='long'||b.type==='deep' ? 3 : 2, damageStage: 0, destroyed: false,
-      roofBase: b.h + avgSide * .04, top: b.h + avgSide * .20 + .12 }); // 실제 지붕 꼭대기 높이
+      roofBase: b.h - .1, top: b.h - .1 + R.rh }); // 실제 지붕 꼭대기 높이(맞배지붕 용마루)
   });
   body.castShadow = body.receiveShadow = !isPad; roof.castShadow = !isPad;
   body.name = 'pick-building'; roof.name = 'pick-building';
@@ -332,8 +348,9 @@ function buildTown() {
   scene.add(cloud); townMeshes.cloud=cloud;
   const mountain = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), mat(0x7a6a72), 18);
   for (let i = 0; i < 18; i++) {
-    const a = i / 18 * Math.PI * 2 + srand(-.08, .08), r = srand(560, 780), h = srand(210, 340); // 120m 벽 위로 능선 봉우리가 보이게
-    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(140, 230), h, srand(140, 230));
+    const a = i / 18 * Math.PI * 2 + srand(-.08, .08), r0 = srand(560, 780), h0 = srand(210, 340); // 120m 벽 위로 능선 봉우리가 보이게
+    const r = REAL ? 860 + (r0 - 560) * 1.1 : r0, h = REAL ? h0 * 1.45 : h0, kx = REAL ? 1.5 : 1;   // .111 실사: 두 번째 성벽·지붕 바다 바깥으로 산을 밀어 원근감
+    e.set(0, srand(0, 3), 0); q.setFromEuler(e); s.set(srand(140, 230) * kx, h, srand(140, 230) * kx);
     p.set(Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r); m.compose(p, q, s); mountain.setMatrixAt(i, m);
   }
   scene.add(mountain); townMeshes.mountain=mountain;
@@ -360,6 +377,44 @@ function buildTown() {
   scene.add(treeShadow); townMeshes.treeShadow = treeShadow;
 }
 buildTown();
+/* .110 실사 마을: 같은 인스턴스 배치 그대로, 재질만 사실 질감+노멀맵으로 교체 (그리기 수 그대로) */
+function applyRealTown() {
+  if (!REAL || !realTex) return;
+  const T = realTex, M = townMeshes;
+  const std = (o) => new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0, ...o });
+  M.body.material = std({ map: T.wall, normalMap: T.wallN, roughness: .9 });
+  M.roof.material = std({ map: T.roof, normalMap: T.roofN, roughness: .78 });
+  const stone = std({ map: T.stone, normalMap: T.stoneN, roughness: .95 });
+  for (const k of ['wall', 'wallTower']) if (M[k]) M[k].material = stone;
+  for (const k of ['wallBand', 'wallLedge', 'wallButtress']) if (M[k]) M[k].material = std({ map: T.stone, normalMap: T.stoneN, color: 0xb8b0a4 });
+  M.ground.material = std({ map: T.grass, roughness: 1 });
+  M.plaza.material = std({ map: T.plaza, normalMap: T.plazaN, roughness: .95 });
+  M.roadMat.map = T.road; M.roadMat.normalMap = T.roadN; M.roadMat.roughness = .95; M.roadMat.needsUpdate = true;
+  M.chimney.material = std({ map: T.stone, normalMap: T.stoneN, color: 0x9a8a7a });
+  M.eave.material = std({ color: 0x3a2a1e, roughness: .85 });
+  M.base.material = std({ map: T.stone, normalMap: T.stoneN, color: 0x9a948a });
+  M.awning.material = std({ roughness: .95 });
+  if (M.edgeLines) M.edgeLines.visible = false;        // 만화 먹선 끔
+  if (M.sunBall) M.sunBall.visible = false;            // 해는 하늘 돔이 그려요
+  M.leaf.material = std({ color: 0x3f5a2e, roughness: 1, flatShading: true });
+  M.trunk.material = std({ color: 0x4a3626, roughness: 1 });
+  { // 산: 매끈한 원뿔 대신 울퉁불퉁한 바위 능선
+    const mg = new THREE.ConeGeometry(1, 1, 28, 10); const pa = mg.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), a = Math.atan2(z, x), hk = y + .5;
+      const n = 1 + Math.sin(a * 5 + y * 7) * .12 + Math.sin(a * 11 - y * 13) * .07 + Math.sin(a * 23 + y * 29) * .035;
+      const sag = hk > .82 ? .55 + (1 - hk) * 2.5 : 1;   // 뾰족한 끝을 무디게
+      pa.setXYZ(i, x * n * sag, y * (1 + Math.sin(a * 3) * .06), z * n * sag); }
+    mg.computeVertexNormals(); M.mountain.geometry = mg;
+  }
+  M.mountain.material = std({ color: 0x77767a, roughness: 1, flatShading: true });
+  M.cloud.material = new THREE.MeshBasicMaterial({ color: 0xfff2e2, transparent: true, opacity: .38, depthWrite: false, fog: true });
+  if (M.towerRoof) M.towerRoof.material = std({ map: T.roof, normalMap: T.roofN, color: 0x8a7a72 });
+  if (M.bell) M.bell.material = std({ color: 0xb08a3a, metalness: .85, roughness: .35 });
+  if (M.gateMat) { M.gateMat.color.setHex(0x4a3424); M.gateMat.roughness = .9; }
+  scene.traverse((o) => { if (o.name === 'pick-tower') o.material = std({ map: T.wall, normalMap: T.wallN }); });
+}
+applyRealTown();
+if (REAL) farCity = createFarCity(THREE, scene, realTex, { isPad, inner: WORLD + 18, outer: WORLD + 175 });   // .111 벽 밖 지붕 바다 + 두 번째 거대 성벽
 
 /* ---------- 건물 피해 (.109 3단계 파괴, 팟뮬레이션 원리만 재해석) ----------
    멀쩡(0) → 균열(1: 금+먼지) → 기울어짐/부분 붕괴(2) → 붕괴 잔해(3).
@@ -466,6 +521,23 @@ function impactGlow(point, color = 0xffa04a, power = 1) {
   core.position.copy(point); core.scale.y = .55; g.add(core);
   addFx(g, 1.15, 1.5);
 }
+// .111 맞배지붕: 용마루는 긴 쪽을 따라, 짧은 쪽으로 경사. 예전 4각뿔을 45° 돌린 뒤 늘려서 지붕이 마름모로 비뚤어졌던 문제 해결
+function roofShape(b) {
+  const ridgeX = b.w >= b.d, span = ridgeX ? b.d : b.w, len = ridgeX ? b.w : b.d;
+  return { ridgeX, span: span * 1.12, len: len * 1.08, rh: Math.min(span * .36, 9) };
+}
+function gableRoofGeo() {
+  const P = [], U = [];
+  const tri = (a, b, c, ua, ub, uc) => { P.push(...a, ...b, ...c); U.push(...ua, ...ub, ...uc); };
+  const A = [-.5, 0, .5], B = [.5, 0, .5], C = [.5, 1, 0], D = [-.5, 1, 0], E = [-.5, 0, -.5], F = [.5, 0, -.5];
+  tri(A, B, C, [0, 0], [1, 0], [1, 1]); tri(A, C, D, [0, 0], [1, 1], [0, 1]);       // 앞 경사면
+  tri(F, E, D, [0, 0], [1, 0], [1, 1]); tri(F, D, C, [0, 0], [1, 1], [0, 1]);       // 뒤 경사면
+  tri(E, A, D, [0, 0], [1, 0], [.5, .6]); tri(B, F, C, [0, 0], [1, 0], [.5, .6]);   // 박공(삼각 벽)
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.computeVertexNormals(); return g;
+}
 function setBuildingVisual(b) {
   if (!b || b.tower || b.index == null || !townMeshes.body) return;
   const i = b.index, stage = b.destroyed ? 3 : b.damageStage;
@@ -478,10 +550,11 @@ function setBuildingVisual(b) {
   m.compose(p, q, s); townMeshes.body.setMatrixAt(i, m);
   townMeshes.body.setColorAt(i, new THREE.Color(b.bodyColor).multiplyScalar(stage === 3 ? .46 : stage === 2 ? .62 : stage === 1 ? .86 : 1));
   const avgSide = (b.w + b.d) / 2;
-  e.set(tilt * 1.3, b.rot + Math.PI / 4, tilt * 1.5); q.setFromEuler(e);
+  const R = roofShape(b);
+  e.set(tilt * 1.3, b.rot + (R.ridgeX ? 0 : Math.PI / 2), tilt * 1.5); q.setFromEuler(e);
   if (stage === 3) { p.set(b.x, -20, b.z); s.set(.001, .001, .001); }
-  else { p.set(b.x, b.h * hK + avgSide * .12 - (stage === 2 ? 1.6 : stage === 1 ? .3 : 0), b.z);
-    s.set(b.w * 1.08, avgSide * .5 * (stage === 2 ? .82 : 1), b.d * 1.08); }
+  else { p.set(b.x, b.h * hK - .1 - (stage === 2 ? 1.6 : stage === 1 ? .3 : 0), b.z);
+    s.set(R.len, R.rh * (stage === 2 ? .82 : 1), R.span); }
   m.compose(p, q, s); townMeshes.roof.setMatrixAt(i, m);
   townMeshes.roof.setColorAt(i, new THREE.Color(b.roofColor).multiplyScalar(stage === 3 ? .45 : stage === 2 ? .6 : stage === 1 ? .85 : 1));
   e.set(0, b.rot, tilt * 1.8); q.setFromEuler(e);
@@ -600,6 +673,20 @@ function buildPlayer() {
   return { root, body, blades, legs, cape, procedural: [coat, head, hair, ...legs] };
 }
 const playerMesh = buildPlayer();
+if (REAL) {   // .110 입체기동 장비: 허리 양쪽 가스통·칼집·벨트 (캐릭터 모델 위에 항상 보이게)
+  const rig = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0xa3abb3, metalness: .85, roughness: .32 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x3a281c, roughness: .8 });
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(.4, .045, 6, 24), leather); belt.rotation.x = Math.PI / 2; belt.position.y = 1.0; rig.add(belt);
+  for (const side of [-1, 1]) {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .7, 12), metal); can.rotation.x = Math.PI / 2; can.position.set(side * .47, .98, -.18); rig.add(can);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), metal); cap.position.set(side * .47, .98, -.53); rig.add(cap);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(.13, .24, .62), new THREE.MeshStandardMaterial({ color: 0x4a4f55, metalness: .5, roughness: .5 })); box.position.set(side * .5, .74, .02); rig.add(box);
+  }
+  const gear = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .14, 14), metal); gear.rotation.x = Math.PI / 2; gear.position.set(0, .98, -.42); rig.add(gear);
+  rig.traverse((o) => { if (o.isMesh) o.castShadow = !isPad; });
+  playerMesh.body.add(rig); playerMesh.rig = rig;
+}
 if (charStyle() === 'line') {   // ✏️ 라인 졸라맨 + 쌍칼 유지, 망토·가스통은 그대로
   const prof = (() => { try { return { cls: 'mage', color: 0, ...JSON.parse(localStorage.getItem('farm-v5-profile') || '{}') }; } catch (e) { return { cls: 'mage', color: 0 }; } })();
   const PAL = [0xffd34d, 0xff8fb8, 0x7fd0ff, 0x8fe08a, 0xb99cff, 0xff9f5a];
@@ -775,6 +862,7 @@ function titanSkinTex() {   // v93 거인 피부: 얼룩·핏줄·잔주름 (캔
   return _skinTex;
 }
 function buildTitan(scale = 1, kind = 0) {
+  if (REAL) return buildRealTitan(THREE, scene, scale, kind, { isPad });   // .110 실사 살 거인
   const root = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ map: titanSkinTex(), color: [0xb9a294, 0xa58d7e, 0xc2aa96, 0x94867c][kind % 4], roughness: .96 }); // v93 얼룩·핏줄 피부 질감
   const dark = mat(0x4a3428, 1);
@@ -972,7 +1060,7 @@ function buildAstragonTitan(scale = 1, kind = 0) {
 
 /* ---------- 상태 ---------- */
 const S = {
-  playing: false, over: false, wave: 1, stage: 1, kills: 0, spawnedTotal: 0, totalTitans: 13, grabbed: null, eaten: false, village: 1000, villageMax: 1000,
+  playing: false, over: false, wave: 1, stage: 1, kills: 0, spawnedTotal: 0, totalTitans: 28, grabbed: null, eaten: false, village: 1000, villageMax: 1000,
   hp: 100, gas: 100, blade: 100, pos: V3(0, 2, 58), vel: V3(), yaw: Math.PI, pitch: .18,
   wire: null, wireLen: 0, wireTension: 0, wirePhase: 0, lean: 0, squash: 0, squashV: 0, prevVel: V3(), gasHeld: false, handGas: false, slashAt: 0, hurtAt: 0, spawnLeft: 0, spawnAt: 0,
   joy: { x: 0, y: 0 }, keys: {}, camYaw: Math.PI, camPitch: .18, camYawT: Math.PI, camPitchT: .18, camPull: 1, shake: 0, last: performance.now(),
@@ -1391,6 +1479,7 @@ function findAnchor() {
 }
 function toggleWire() {
   if (!S.playing || S.over) return;
+  try { Sfx.wire && Sfx.wire(); } catch (e) {}   // .111 와이어 발사음(작게)
   if (S.wire) {
     // 🪢 로블록스 거인전 조작감 원리: 놓는 순간 접선 속도를 살리고 가스 한 번 터뜨려 날아가요(목덜미로 파고들기)
     if (!S.flyTarget && S.vel.length() > 9) {
@@ -1579,6 +1668,7 @@ function dash() {
   speedLines(true); mangaWord('푸슝 !');
   burst(S.pos.clone().add(V3(0, 1, 0)), 0xffffff, 26, 9, .55, 1.5);
   burst(S.pos.clone().addScaledVector(f, -3).add(V3(0, 1.2, 0)), 0x9fe8ff, 18, 6, .6, 1.8);
+  gasPuff(9, 1.7);   // .110 가스 분사
   vibrate(35);
 }
 function slash() {
@@ -1589,7 +1679,8 @@ function slash() {
   S.slashAt = now; S.slashAnimAt = now; S.slashSide = -(S.slashSide || 1); // v98 좌우 번갈아 칼질
   $('slashFlash').classList.remove('on'); void $('slashFlash').offsetWidth; $('slashFlash').classList.add('on'); mangaWord('서걱!');
   if (playerMesh.line && playerMesh.line.userData.motion) { playerMesh.line.userData.motion.castKey = 'bigslash'; playerMesh.line.userData.motion.castAt = now * .001; }
-  slashArcFx(S.pos.clone().addScaledVector(facing(), 3.2).add(V3(0, 1.6, 0)), 0xffffff, 4.6); // 팔 휘두르는 궤적
+  if (!REAL) slashArcFx(S.pos.clone().addScaledVector(facing(), 3.2).add(V3(0, 1.6, 0)), 0xffffff, 4.6); // 팔 휘두르는 궤적
+  else bladeTrails.arc(S.pos.clone().add(V3(0, 1.4, 0)), S.yaw, { side: S.slashSide, radius: 2.9, tilt: S.slashSide * .35 });   // .110 쌍칼 강철 궤적
   if (S.blade <= 0) { toast('칼날이 다 닳았어요 · 지붕에서 잠시 쉬면 교체돼요'); return; }
   S.blade = Math.max(0, S.blade - 4);
 
@@ -1619,6 +1710,7 @@ function slash() {
     toast(t ? '🗡️ 마법 참격이 날아가 벴어요!' : '🗡️ 마법 참격!', 1000);
     return;
   }
+  realStrike(best, crit);   // .110 목덜미로 파고드는 회전베기
   const speedBonus = clamp(S.vel.length() * 1.15, 0, 55);
   const dmg = Math.round(crit ? 115 + speedBonus : 24 + speedBonus * .35);
   counterBossTele(best, dmg, crit);   // .109 베기로도 예고 상쇄
@@ -1632,7 +1724,8 @@ function slash() {
   if (crit && best.colossus) best.hitCount++; // .107 보스는 목덜미 크리티컬도 2타분만 — 한 방에 안 죽어요
   else if (crit) best.hp = 0; // 일반 거인 목덜미 크리티컬 = 바로 파괴
   const nape = new THREE.Vector3(); best.mesh.nape.getWorldPosition(nape);
-  burst(crit ? nape : hitPos, crit ? 0xff2222 : 0xff8866, crit ? 34 : 18, crit ? 13 : 8, .8, crit ? 1.5 : 1);
+  if (REAL && best.mesh.real) { const at = crit ? nape : hitPos; woundFx(at, crit, best); slashFlesh(best, at, crit); }
+  else burst(crit ? nape : hitPos, crit ? 0xff2222 : 0xff8866, crit ? 34 : 18, crit ? 13 : 8, .8, crit ? 1.5 : 1);
   damageText((crit ? '목덜미! ' : '') + dmg, crit);
   S.shake = Math.max(S.shake, crit ? .55 : .25);
   vibrate(crit ? [35, 30, 70] : 35);
@@ -1643,16 +1736,157 @@ function killTitan(t) {
   if (t.dead) return;
   polishRecord('titanKills', 1); polishRecord('kills', 1);
   t.dead = true; t.deathAt = performance.now(); clearBossTele(t);
+  if (!t._netKill && !t.holeFoe && coop.linked) coop.emit('k', { i: t.idx });
   if (t.holeFoe) { S.holeKills = (S.holeKills || 0) + 1; S.ki = Math.min(100, S.ki + 8); } // .107 구멍 침입자는 13마리 카운트와 별개, 기 보상
   else S.kills++;
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xffffff, 42, 10, 1.25, 2.0);
   burst(t.pos.clone().add(V3(0, t.mesh.height * .8, 0)), 0xff3333, 24, 12, .8, 1.3);
-  shatterTitan(t);
-  t.mesh.root.visible = false;
+  if (t.mesh.real) realKill(t);   // .110 목덜미가 잘리면 김을 뿜으며 앞으로 쓰러져요
+  else { shatterTitan(t); t.mesh.root.visible = false; }
   mangaWord('쿠와아 !', true);
   toast(t.holeFoe ? '🕳️ 구멍 침입자 처치! 기 +8 — 구멍이 또 열릴 수 있어요' : t.colossus ? `👑 ${t.bossName || '초대형 보스'} 격파!! 스테이지 보스를 쓰러뜨렸어요` : t.dragon ? '💥 아스트라곤 격추!' : '💥 거인 파괴! 증기가 피어오릅니다', t.colossus ? 3200 : 1800);
   if (!t.holeFoe) parent.postMessage({ type: 'hs-reward', gems: t.colossus ? 3 : 1 }, '*');
   updateHud();
+}
+
+/* ---------- .110 실사 공격 연출: 가스 분사·회전베기·핏안개→증기·쓰러져 증발 ----------
+   핏안개는 붉게 튀었다가 곧 하얀 김으로 바뀌어 사라져요(잔혹 묘사 없이 손맛만). 조용히 모드면 양을 줄여요. */
+const RFX = { gasAcc: 0, spin: null };
+const _rv = V3(), _rv2 = V3();
+function gasPuff(n = 3, power = 1) {
+  if (n >= 4) try { Sfx.gas && Sfx.gas(Math.min(1.4, power)); } catch (e) {}
+  const back = S.vel.lengthSq() > 4 ? S.vel.clone().normalize().negate() : facing().negate();
+  const side = V3(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+  for (const sd of [-1, 1]) {
+    const p = S.pos.clone().add(V3(0, 1.0, 0)).addScaledVector(side, sd * .45).addScaledVector(back, .7);
+    smoke.burst(p, n, { vel: back.clone().multiplyScalar(10 * power).addScaledVector(S.vel, .3), spread: 2.4, size: .75, grow: 3.6, life: .7, alpha: .55, drag: 2.8, rise: .6, color: 0xffffff, color2: 0xd4d8dc });
+  }
+}
+function steamAt(p, n, size = 2.6, life = 2.4, alpha = .3, up = 3.5) { smoke.burst(p, n, { vel: V3(0, up, 0), spread: 3.2, size, grow: 3.2, life, alpha, rise: 2.6, drag: 1.1 }); }
+function bloodMist(p, dir, n = 16, k = 1) {
+  if (titanCalm() === 'quiet') n = Math.ceil(n * .35);
+  smoke.burst(p, n, { vel: dir.clone().multiplyScalar(9 * k), spread: 5.5 * k, size: .85 * k, grow: 2.6, life: .75, alpha: .78, drag: 3.2, rise: .5, color: 0x8a0c08, color2: 0xd8ccc8 });
+}
+function woundFx(point, crit, t) {   // 맞은 자리: 핏안개 + 김 (상처가 뜨겁게 증발)
+  const sc = t ? t.mesh.scale : 1;
+  const out = point.clone().sub(t ? t.pos.clone().setY(point.y) : S.pos).setY(.25).normalize();
+  bloodMist(point, out, crit ? 26 : 12, clamp(sc * .7, .8, 2.2));
+  steamAt(point, crit ? 14 : 7, 2.2 * clamp(sc * .6, .8, 2.4), 2.2);
+}
+function slashFlesh(t, at, crit) {   // .111 진짜 베인 감각: 깊은 칼자국 + 살점 + 화면 베기선 + 멈칫
+  const sc = t.mesh.scale, side = S.slashSide || 1;
+  cutMarks.add(t.mesh, at, (crit ? 4.2 : 2.6) * clamp(sc * .55, .8, 2.6), side * (crit ? .25 : .6) + rand(-.2, .2));
+  if (crit) cutMarks.add(t.mesh, at.clone().add(V3(0, -.6 * sc, 0)), 3.2 * clamp(sc * .55, .8, 2.6), -side * .35);
+  if (titanCalm() !== 'quiet') { const out = at.clone().sub(t.pos.clone().setY(at.y)).setY(.3).normalize();
+    gibs.burst(at, out, crit ? 12 : 5, clamp(sc * .45, .7, 2.2), (p) => steamAt(p.clone().setY(.6), 2, 1.4, 1.6, .28, 2.5)); }
+  slashScreen(side, crit); try { Sfx.cut && Sfx.cut(crit); } catch (e) {}
+  titanHitstop = Math.max(titanHitstop, crit ? .12 : .06);
+}
+function slashScreen(side, crit) {   // 화면을 가로지르는 날카로운 베기선(0.18초)
+  let el = document.getElementById('realSlashFx');
+  if (!el) { el = document.createElement('div'); el.id = 'realSlashFx'; document.body.appendChild(el); }
+  el.className = ''; void el.offsetWidth;
+  el.style.setProperty('--rot', (side > 0 ? -18 : 18) + rand(-8, 8) + 'deg');
+  el.className = crit ? 'on crit' : 'on';
+}
+const SKILL_SMOKE = { fire: [0x3a2a22, 0x8a7a70, 1], firewave: [0x3a2a22, 0x8a7a70, 1], meteor: [0x4a3a2e, 0xb0a08c, 1.4], terra: [0x8a7458, 0xc8b496, 1.3], aptdrop: [0x6a6058, 0xb8ada0, 1.5],
+  frost: [0xe8f4ff, 0xffffff, .8], tidal: [0xdfeeff, 0xffffff, 1.1], blackhole: [0x1a1024, 0x4a3a5a, 1], sinkhole: [0x6a5a48, 0xb0a08a, 1.2], kon: [0x5a4a40, 0xa89888, 1.1], bigslash: [0xd8d0c8, 0xffffff, .7], runebeam: [0x3a3050, 0x9a90b0, .8] };
+function realSkillImpact(key, point, radius, titan) {
+  const sm = SKILL_SMOKE[key]; if (!sm) return;
+  const k = sm[2] * clamp(radius / 9, .7, 2.4), q = isPad ? .6 : 1;
+  const ground = point.clone(); ground.y = Math.max(.5, groundHeight(point) + .5);
+  smoke.burst(point, Math.round(14 * q * k), { vel: V3(0, 6 * k, 0), spread: 6 * k, size: 2.6 * k, grow: 3.4, life: 2.4, alpha: .55, color: sm[0], color2: sm[1], rise: 3, drag: 1.4 });   // 연기 기둥
+  for (let i = 0; i < Math.round(16 * q); i++) { const a = i / 16 * Math.PI * 2;   // 바닥을 쓸고 퍼지는 흙먼지 고리
+    smoke.burst(ground, 1, { vel: V3(Math.cos(a) * 18 * k, .8, Math.sin(a) * 18 * k), spread: 1.5, size: 2.2 * k, grow: 3, life: 1.6, alpha: .42, color: sm[1], color2: sm[1], rise: .3, drag: 2.2 }); }
+  if (key === 'fire' || key === 'firewave' || key === 'meteor') smoke.burst(point, Math.round(10 * q), { vel: V3(0, 10, 0), spread: 8 * k, size: .5, grow: .4, life: 1.1, alpha: .95, color: 0xffa040, color2: 0xff3a10, rise: 4, drag: .8 });   // 불씨
+  if (titan && titan.mesh.real) steamAt(point, Math.round(8 * q), 2.4 * k, 2.4, .32, 4);
+  const d = point.distanceTo(S.pos); if (d < 120) S.shake = Math.max(S.shake, clamp(.7 - d / 200, .15, .7) * sm[2]);
+}
+function realStrike(t, crit) {   // 회전베기: 몸을 두 바퀴 돌리며 목덜미로 파고들어요
+  const now = performance.now();
+  RFX.spin = { t0: now, side: S.slashSide || 1, dur: crit ? .46 : .3, turns: crit ? 2 : 1 };
+  if (!REAL) return;
+  bladeTrails.arc(S.pos.clone().add(V3(0, 1.3, 0)), S.yaw, { spin: true, side: S.slashSide || 1, radius: crit ? 4.4 : 3.4, tilt: crit ? .15 : .4, color: crit ? 0xffb0a0 : 0x9fd8ff });
+  if (crit && t) { const nape = V3(); t.mesh.nape.getWorldPosition(nape);
+    const to = nape.sub(S.pos); const d = to.length();
+    if (d > 1.5) S.vel.addScaledVector(to.normalize(), clamp(d * 2.2, 6, 22));   // 파고드는 돌진
+    gasPuff(6, 1.4); S.cameraKick = Math.max(S.cameraKick, 1); }
+  Sfx.skill && Sfx.skill('slash');
+}
+function realKill(t) {
+  const now = performance.now(), sc = t.mesh.scale;
+  const nape = V3(); t.mesh.nape.getWorldPosition(nape);
+  const back = V3(-Math.sin(t.yaw), .35, -Math.cos(t.yaw)).normalize();
+  bloodMist(nape, back, 34, clamp(sc * .8, 1, 2.6));
+  setTimeout(() => steamAt(nape, 20, 3 * clamp(sc * .6, 1, 2.6), 3.2, .38, 6), 160);   // 핏안개가 먼저 보이고, 뒤따라 김
+  t.mesh.hpBar.visible = false; t.mesh.napeRing.visible = false;
+  t.deathRoll = rand(-.35, .35); t.fell = false; t.deathY = t.mesh.root.position.y;
+  t.mesh.root.rotation.order = 'YXZ'; t.mesh.root.rotation.set(0, t.yaw, 0);   // 자기 앞쪽으로 쓰러지게
+  if (t.mesh.nape.material) { t.mesh.nape.material.emissive && t.mesh.nape.material.emissive.setHex(0x000000); t.mesh.nape.material.color.setHex(0x4a0a08); }
+  S.slowUntil = Math.max(S.slowUntil || 0, now + (t.colossus ? 900 : 620));   // 처치 순간 슬로모션
+  S.cameraKick = Math.max(S.cameraKick, 1.2); impactFrame(1.25);
+  S.shake = Math.max(S.shake, .6); vibrate([40, 30, 90]);
+}
+function realDeath(t, k, dt) {   // 반환 true = 치워도 됨
+  const m = t.mesh, sc = m.scale, H = m.height;
+  const f = clamp(k / 1.45, 0, 1), fall = f * f * (1.6 - .6 * f);   // 무릎부터 꺾여 가속하며 쓰러짐
+  m.root.rotation.x = fall * (Math.PI / 2 - .06);
+  m.root.rotation.z = (t.deathRoll || 0) * fall;
+  m.root.position.y = (t.deathY || 0) * (1 - f) + fall * .9 * sc;
+  m.limbs.knees.forEach((kn) => { kn.rotation.x = .9 * Math.min(1, f * 2) * (1 - fall * .6); });
+  m.limbs.arms.forEach((a, i) => { a.rotation.x = -.6 * fall; a.rotation.z = (i ? 1 : -1) * (.2 + fall * .5); });
+  m.head.rotation.x = .3 * fall;
+  const fwd = V3(Math.sin(t.yaw), 0, Math.cos(t.yaw));
+  if (f >= 1 && !t.fell) {   // 땅에 부딪히는 순간: 흙먼지 파도 + 흔들림
+    t.fell = true;
+    for (let i = 0; i < 6; i++) { const u = i / 5; const p = t.pos.clone().addScaledVector(fwd, H * u * .9).add(V3(0, .6, 0));
+      burst(p, 0xcbb59a, 10, 9 * clamp(sc * .5, .8, 2), .9, 2.2);
+      smoke.burst(p, 4, { vel: V3(0, 2, 0), spread: 9, size: 3 * clamp(sc * .5, .8, 2.5), grow: 2.4, life: 2.2, alpha: .38, color: 0xb9a68c, color2: 0xcabba4, rise: .4, drag: 1.6 }); }
+    if (t.pos.distanceTo(S.pos) < 90) S.shake = Math.max(S.shake, .9);
+    if (t.pos.distanceTo(S.pos) < 220) try { Sfx.fall && Sfx.fall(); } catch (e) {}
+    vibrate([60, 30, 60]);
+  }
+  // 증발: 쓰러진 몸 전체에서 김이 솟고, 살이 검붉게 타며 꺼져 가요
+  const evap = clamp((k - 1.2) / 5, 0, 1);
+  const rate = (isPad ? 14 : 24) * (1 - evap * .5) * clamp(sc * .6, .8, 2);
+  t.steamAcc = (t.steamAcc || 0) + dt * rate;
+  while (t.steamAcc >= 1) { t.steamAcc -= 1;
+    const u = Math.random(), p = t.pos.clone().addScaledVector(fwd, H * (f > .5 ? u * .95 : u * .3)).add(V3(rand(-1.5, 1.5) * sc, (f > .5 ? 1.6 : H * (1 - u)) * (f > .5 ? sc : 1) * (f > .5 ? 1 : .9), rand(-1.5, 1.5) * sc));
+    steamAt(p, 1, 2.4 * clamp(sc * .6, .8, 2.6), 2.6, .4, 4.5); }
+  if (m.skin) {
+    const c0 = new THREE.Color(m.skin.userData.c0 == null ? (m.skin.userData.c0 = m.skin.color.getHex()) : m.skin.userData.c0);
+    m.skin.color.copy(c0).lerp(new THREE.Color(0x6a4034), evap * .8);
+    m.skin.emissive.setHex(0x1c0806).lerp(new THREE.Color(0x3a0c04), Math.sin(evap * Math.PI) * .9); }
+  if (k > 4.2) { const sink = (k - 4.2) / 3; m.root.position.y -= sink * 2.4 * sc; m.root.scale.setScalar(Math.max(.2, 1 - sink * .35)); }
+  return k > 7.2;
+}
+function realTick(dt, now) {   // 매 프레임: 가스·거인 김·회전베기 자세·입자 갱신
+  if (S.playing && !S.over) {
+    const flying = !!(S.wire || S.flyTarget || (S.rail && S.rail.phase === 'ride'));
+    const boosting = now < (S.dashUntil || 0) || now < (S.wireReelUntil || 0);
+    if (flying || boosting) { RFX.gasAcc += dt * (boosting ? (isPad ? 26 : 40) : (isPad ? 9 : 15));
+      while (RFX.gasAcc >= 1) { RFX.gasAcc -= 1; gasPuff(1, boosting ? 1.2 : .7); } }
+    for (const t of titans) { if (t.dead || !t.mesh.real) continue;   // 거인 몸은 뜨거워 늘 김이 조금씩
+      const hurt = 1 - clamp(t.hp / t.maxHp, 0, 1), broken = partBroken(t, 'arm') + partBroken(t, 'leg');
+      t.steamAcc = (t.steamAcc || 0) + dt * (.7 + hurt * 4 + broken * 2.2) * (isPad ? .6 : 1);
+      while (t.steamAcc >= 1) { t.steamAcc -= 1; t.mesh.head.getWorldPosition(_rv);
+        _rv.y -= t.mesh.height * rand(.05, .35); _rv.x += rand(-2, 2) * t.mesh.scale; _rv.z += rand(-2, 2) * t.mesh.scale;
+        steamAt(_rv, 1, 1.6 * clamp(t.mesh.scale * .6, .8, 2.4), 2.2, .22 + hurt * .2, 3); } }
+  }
+  if (RFX.spin) { const sp = RFX.spin, k = (now - sp.t0) / 1000 / sp.dur;
+    if (k >= 1) RFX.spin = null;
+    else { const e = 1 - Math.pow(1 - k, 3); playerMesh.root.rotation.y += sp.side * e * Math.PI * 2 * sp.turns;
+      playerMesh.blades.forEach((arm, i) => { arm.rotation.z = (i ? 1 : -1) * 1.35; arm.rotation.x = -1.2; }); } }
+  if (speedStreaks) speedStreaks.update(dt, S.playing && !S.over && !S.transition ? S.vel.length() : 0);
+  if (gibs) gibs.update(dt * (isSlow() ? .45 : 1));
+  for (const t of titans) { const eyes = t.mesh.eyes; if (!eyes || t.dead) continue;   // 깜빡임 + 플레이어를 노려보는 눈동자
+    if (!t.blinkAt || now > t.blinkAt + 160) t.blinkAt = now + rand(1800, 5200);
+    const bk = now > t.blinkAt && now < t.blinkAt + 160 ? Math.sin((now - t.blinkAt) / 160 * Math.PI) : 0;
+    for (const eg of eyes) { eg.userData.lidT.rotation.x = .25 + bk * 1.05; eg.userData.lidB.rotation.x = -bk * .5;
+      _rv.copy(S.pos); _rv.y += 1.2; eg.worldToLocal(_rv); const a = Math.atan2(_rv.x, _rv.z), b = Math.atan2(_rv.y, Math.hypot(_rv.x, _rv.z));
+      eg.rotation.y = clamp(eg.rotation.y + clamp(a, -.5, .5) * .15, -.45, .45); eg.rotation.x = clamp(eg.rotation.x - clamp(b, -.4, .4) * .15, -.35, .35); } }
+  smoke.update(dt * (isSlow() ? .45 : 1), camera, scene.fog);
+  bladeTrails.update(dt * (isSlow() ? .5 : 1));
 }
 
 /* ---------- 원래 스킬 동기화: battle/skills.js 정의를 그대로 사용 ---------- */
@@ -2042,8 +2276,9 @@ function hurtTitan(t, dmg, point, crit = false) {
     t.hp = 0; killTitan(t); return;
   }
   damageText(`${t.holeFoe ? '구멍 침입자' : t.colossus ? '👑 보스' : t.dragon ? '아스트라곤' : '거인'} ${t.hitCount}/${need}타`, false);
-  burst(point, crit ? 0xff2222 : 0xffffff, crit ? 30 : 16, crit ? 12 : 8, .75, crit ? 1.4 : 1);
-  burst(point.clone().add(V3(0, 2, 0)), 0xffffff, 12, 3.5, 1.1, 2.2); // 증기
+  if (REAL && t.mesh.real && point) woundFx(point, crit, t);
+  else { burst(point, crit ? 0xff2222 : 0xffffff, crit ? 30 : 16, crit ? 12 : 8, .75, crit ? 1.4 : 1);
+    burst(point.clone().add(V3(0, 2, 0)), 0xffffff, 12, 3.5, 1.1, 2.2); } // 증기
   damageText(String(Math.round(dmg)), crit);
   if (t.hp <= 0) killTitan(t);
 }
@@ -2066,6 +2301,8 @@ function impactSkill(sk, point, col, titan, chargeLv = 0, direct = null) {
   const def = SKILL_BY_KEY[sk.key] || {};
   const chSc = chargeScale(chargeLv); // v102 전 스킬 차징 배율(하늘 공통표)
   const radius = Math.max(7, (def.splash || 5) * 1.55 * (0.82 + 0.38 * chSc.splash));
+  if (REAL) realSkillImpact(sk.key, point, radius, titan);
+  if (coop.linked) coop.emit('fx', { k: sk.key, x: +point.x.toFixed(1), y: +point.y.toFixed(1), z: +point.z.toFixed(1), r: +radius.toFixed(1) });   // .111 실사 착탄: 흙먼지 파도·연기 기둥·불씨/서리 김·카메라 울림
   // 마법대결 착탄 연출 그대로 (차징할수록 크게)
   if (sk.key === 'fire') vfx.fireBurst(point, 1.6 * (chSc ? 0.75 + 0.85 * chSc.level : 1));
   else if (sk.key === 'frost') vfx.frostBurst(point, Math.max(6, radius * .8));
@@ -2322,6 +2559,18 @@ const STAGES = [
     sky: 0x2a3555, fog: 0x3a4466, ground: 0x3f5a4a, plaza: 0x6d6d7a, road: 0x55556a, wall: 0x5a5f72, leaf: 0x2f5a42, sun: 0xbcd2ff, sunI: .55, hemiI: .5,
     body: [0xc8cede,0xb8c0d4,0xaeb6cc,0xd0d4e4,0xb0b8c8,0x9aa4bc], roof: [0x2f3a5a,0x3a2f5a,0x24304a,0x4a3a6d,0x2a4a5a], banner: [0x8a5cff,0x3a9bff,0xffd34d,0x2fbf8a] },
 ];
+/* .110 실사 팔레트: 질감 위에 곱해지는 색이라 거의 흰색에 가까운 은은한 틴트, 하늘은 위/지평선 그라데이션 */
+const REAL_THEMES = [
+  { skyTop: 0x5f7ea6, sky: 0xd9a983, fog: 0xd2a27e, ground: 0xe6dcc4, plaza: 0xf0e4d2, road: 0xe8dccb, wall: 0xd6cdc0, leaf: 0x4b6636, sun: 0xffc896, sunI: 1.55, hemiI: .62,
+    body: [0xfff8ee, 0xf4e8d6, 0xebe3d6, 0xf8ecde, 0xeee6d8, 0xdfd5c4], roof: [0xffffff, 0xdccabe, 0x9ea4aa, 0xead2c2, 0xc4ae9e], banner: [0x3a4a3a, 0x6e2a24, 0x2c3e56, 0x8a6a30] },
+  { skyTop: 0x7c9ec4, sky: 0xc6d4dc, fog: 0xbccbd4, ground: 0xdde6d8, plaza: 0xeeeae2, road: 0xe4e2dc, wall: 0xd8d8d4, leaf: 0x46663c, sun: 0xfff2de, sunI: 1.5, hemiI: .72,
+    body: [0xfafaf4, 0xeef0e8, 0xe6eaec, 0xf6f2e6, 0xe8ece2, 0xdce2e4], roof: [0x9aa6b0, 0x8494a0, 0xb4bcc2, 0x8a9a92, 0xa8b2b8], banner: [0x2c4a56, 0x3a5a46, 0x2c3e56, 0x9a8240] },
+  { skyTop: 0x464c70, sky: 0xc98468, fog: 0xbc7c66, ground: 0xe2cdb4, plaza: 0xecd6c2, road: 0xe0cab4, wall: 0xd2bcb0, leaf: 0x56603a, sun: 0xff9e6a, sunI: 1.4, hemiI: .55,
+    body: [0xfff0e2, 0xf6dcc8, 0xeed2bc, 0xfae4d2, 0xe8ccb4, 0xdcc0a8], roof: [0xd89a88, 0xb47a6a, 0xe8b0a0, 0xc08a78, 0x9a6a5a], banner: [0x6e2a24, 0x8a3a20, 0x4a2238, 0x8a6430] },
+  { skyTop: 0x0b1226, sky: 0x2c3654, fog: 0x2a3452, ground: 0x9aa8b4, plaza: 0xaab0bc, road: 0x9ca2b0, wall: 0x9ca4b4, leaf: 0x2c4434, sun: 0xa8bcf0, sunI: .7, hemiI: .42,
+    body: [0xd6dcea, 0xc8d0e0, 0xbec6d8, 0xdadeea, 0xc2cad8, 0xb0bacc], roof: [0x7a86a0, 0x6c6c90, 0x5a6680, 0x86789c, 0x5c7a86], banner: [0x5a4a9a, 0x2c5a8a, 0x9a8a40, 0x2c7a5a] },
+];
+if (REAL) { STAGES.forEach((st, i) => Object.assign(st, REAL_THEMES[i])); realSky.set(STAGES[0].skyTop, STAGES[0].fog, STAGES[0].sun); scene.fog.color.setHex(STAGES[0].fog); scene.background.setHex(STAGES[0].sky); }
 const PROGRESS_KEY = 'farmTitanStoryV1';
 function loadProgress() {
   try { const v = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
@@ -2344,6 +2593,7 @@ function showStory(title, body, ms = 3200) {
 function applyStageTheme(stage) {
   const th = STAGES[stage - 1]; if (!th) return;
   scene.background.setHex(th.sky); scene.fog.color.setHex(th.fog);
+  if (realSky) realSky.set(th.skyTop || th.sky, th.fog, th.sun);
   if (townMeshes.edgeLines) townMeshes.edgeLines.material.color.setHex(inkTone(th.fog, th.ground));   // 🎨 스테이지 팔레트 먹선
   if (townMeshes.baseShadow) townMeshes.baseShadow.material.color.setHex(blendHex(0x3a2c1c, th.ground, 0.4));
   if (townMeshes.treeShadow) townMeshes.treeShadow.material.color.setHex(blendHex(0x2e4423, th.fog, 0.15));
@@ -2389,6 +2639,7 @@ function beginAdvance() {
   S.transition = { from, to: from + 1, until: performance.now() + 3600, t0: performance.now() };
   parent.postMessage({ type: 'hs-reward', gems: 2 }, '*');
   showStory(`✅ ${STAGES[from - 1].name} 클리어!`, STAGES[from - 1].clear, 3500);
+  playScene(STORY[from] && STORY[from].clear);
   cheer(); vibrate([60, 40, 90]);
 }
 function finishAdvance() {
@@ -2398,43 +2649,70 @@ function finishAdvance() {
 }
 
 /* ---------- 거인 웨이브 ---------- */
-function spawnTitan() {
+function spawnTitan(sideArg = null) {
   const idx = S.spawnedTotal; if (idx >= S.totalTitans) return;
-  const stage = idx >= 9 ? 4 : Math.floor(idx / 3) + 1; S.stage = stage; // 마지막은 아스트라곤 4마리 (9~12번)
-  const dragon = stage === 4;
-  const side = Math.floor(rand(0, 4));
+  const stage = stageOfIdx(idx); S.stage = stage;
+  const plan = STAGE_PLAN[stage - 1], local = idx - stageStart(stage), last = local === stageCount(stage) - 1;
+  const dragon = plan.dragonsFrom != null && local >= plan.dragonsFrom, di = dragon ? local - plan.dragonsFrom : 0;
+  const wallTitan = !!plan.wallTitan && last;   // 🧱 성벽만 한 거인
+  const side = sideArg != null ? sideArg : Math.floor(rand(0, 4));
   const a = side * Math.PI / 2 + rand(-.22, .22);
   // 스테이지마다 확실히 커져요: 1단계 ~0.95배 → 4단계 ~1.85배 (마지막이 가장 큼)
-  const colossus = idx === 2 || idx === 5 || idx === 8 || idx === 12; // .107 스테이지마다 마지막에 초대형 보스 1마리
+  const colossus = last; // 스테이지마다 마지막에 초대형 보스 1마리
   const bossScale = [0, 1.85, 2.0, 2.15, 1.45][stage];
-  const bossName = ['', '노을 성벽 파괴자', '새벽 강마을 침공자', '황혼 초대형 보스', '별빛 아스트라곤 왕'][stage];
-  const scale = (0.72 + stage * 0.24 + (idx % 3) * 0.07 + rand(-.03, .03)) * 1.6 * (colossus ? bossScale : 1);
-  const mesh = dragon ? buildAstragonTitan((2.5 + (idx - 9) * .22) * (colossus ? bossScale : 1), idx - 9) : buildTitan(scale, idx % 4); // .108 비행 몬스터 확대
-  const pos = V3(Math.cos(a) * (WORLD + (dragon ? -14 : 46)), dragon ? 20 + (idx - 9) * 6 : 0, Math.sin(a) * (WORLD + (dragon ? -14 : 46))); // .106 벽 밖에서 등장
+  const bossName = wallTitan ? '성벽을 넘는 자' : ['', '노을 성벽 파괴자', '새벽 강마을 침공자', '황혼 초대형 보스', '별빛 아스트라곤 왕'][stage];
+  const kind = plan.kinds[local % plan.kinds.length];
+  const scale = wallTitan ? 8.4 : (0.72 + stage * 0.24 + (local % 3) * 0.07 + rand(-.03, .03)) * 1.6 * (colossus ? bossScale : 1);
+  const mesh = dragon ? buildAstragonTitan((2.5 + di * .22) * (colossus ? bossScale : 1), di) : buildTitan(scale, colossus && !wallTitan ? 3 : wallTitan ? 3 : kind); // .108 비행 몬스터 확대
+  const pos = V3(Math.cos(a) * (WORLD + (dragon ? -14 : wallTitan ? 80 : 46)), dragon ? 20 + di * 6 : 0, Math.sin(a) * (WORLD + (dragon ? -14 : wallTitan ? 80 : 46))); // .106 벽 밖에서 등장
   mesh.root.position.copy(pos);
-  const hp = Math.round((170 + stage * 95 + idx * 16) * (colossus ? [0, 2.6, 3.0, 3.4, 3.2][stage] : 1));
+  const hp = Math.round((170 + stage * 95 + local * 12) * (wallTitan ? 5 : colossus ? [0, 2.6, 3.0, 3.4, 3.2][stage] : 1));
   titans.push({
     mesh, pos, hp, maxHp: hp, stage, idx,
-    speed: 2.85 + stage * 0.46 + rand(0, .55), phase: rand(0, 9), attackAt: 0, smashAt: 0, dead: false, deathAt: 0,
+    speed: (2.85 + stage * 0.46 + rand(0, .55)) * (dragon ? 1 : wallTitan ? .8 : [.85, 1.45, .95, 1][kind]), di, wallTitan, kind, phase: rand(0, 9), attackAt: 0, smashAt: 0, dead: false, deathAt: 0,
     hitCount: 0, aggro: false, roarAt: 0, mode: 'walk', climbB: null, stunUntil: 0, bornAt: performance.now(),   // 🎨 안개·땅에서 서서히 솟아 등장
     vel: V3(), yaw: Math.atan2(-pos.x, -pos.z), yawVel: 0, gait: rand(0, 9), seed: rand(0, 100), state: 'stalk', stateAt: 0,
     nextJump: performance.now() + rand(2600, 6200), vy: 0, jumpY: 0, squash: 0, squashV: 0, headYaw: 0, headPitch: 0, prevSpeed: 0,
-    dragon, colossus, bossName: colossus ? bossName : '', hitsToKill: colossus ? [0, 4, 5, 6, 6][stage] : 2, breach: !dragon, wallIdx: ((Math.round(a/(Math.PI*2)*72)%72)+72)%72, wallAt:0, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
+    dragon, colossus, bossName: colossus ? bossName : '', hitsToKill: wallTitan ? 8 : colossus ? [0, 4, 5, 6, 6][stage] : 2, breach: !dragon, wallIdx: ((Math.round(a/(Math.PI*2)*72)%72)+72)%72, wallAt:0, breathAt: performance.now() + rand(5200, 9800), tele: null, orbitDir: (idx % 2 ? 1 : -1),
   });
   initTitanParts(titans[titans.length - 1]);   // .109 부위 파괴·보스 예고 상태
+  { const nt = titans[titans.length - 1]; nt._nb = nt.hp; nt._nh = 0; }
+  if (coop.linked && coop.isHost) coop.emit('sp', { i: idx, side, stage });   // 👥 친구 화면에도 같은 거인이 같은 쪽에서
   S.spawnedTotal++;
   burst(pos.clone().add(V3(0, 2, 0)), 0xd8c8ae, 16, 7, 1.1, 1.8);   // 🎨 등장 흙먼지
   const dirName = ['동쪽 벽', '남쪽 성문', '서쪽 벽', '북쪽 벽'][side];
-  toast(colossus ? `👑 ${stage}스테이지 보스 「${bossName}」 등장! ${dirName}에서 옵니다 — ${[0,4,5,6,6][stage]}타를 맞춰야 쓰러져요 (목덜미 크리티컬은 2타분)` : dragon ? `🐉 ${dirName} 하늘에서 아스트라곤 등장! 남은 적 ${S.totalTitans - S.kills}/13` : `👹 ${dirName} 벽 밖에서 거인 등장! 성벽을 뚫고 보석을 노립니다 — 남은 거인 ${S.totalTitans - S.kills}/13`, colossus ? 3400 : 2600);
+  toast(colossus ? `👑 ${stage}스테이지 보스 「${bossName}」 등장! ${dirName}에서 옵니다 — ${wallTitan ? 8 : [0,4,5,6,6][stage]}타를 맞춰야 쓰러져요 (목덜미 크리티컬은 2타분)` : dragon ? `🐉 ${dirName} 하늘에서 아스트라곤 등장! 남은 적 ${S.totalTitans - S.kills}/${S.totalTitans}` : `👹 ${dirName} 벽 밖에서 거인 등장! 성벽을 뚫고 보석을 노립니다 — 남은 거인 ${S.totalTitans - S.kills}/${S.totalTitans}`, colossus ? 3400 : 2600);
   mangaWord(colossus ? '보스 !' : '두둥 !', true); S.spawnWarnUntil = performance.now() + 2600;
   if (colossus) { S.shake = Math.max(S.shake, .9); vibrate([70, 40, 110]); }
+  if (wallTitan) wallTitanEntrance(titans[titans.length - 1], dirName);
 }
 /* 🌊 파도 시스템 (.104): 스테이지마다 파도로 나눠 오고, 파도 사이 정비 시간에 결계 수리·체력 회복 */
-const STAGE_WAVES = [[1, 2], [2, 1], [1, 2], [2, 2]]; // 합계 거인 9 + 아스트라곤 4 = 13 유지
+/* .111 스테이지가 오를수록 거인 수·종류가 늘고, 3스테이지 끝엔 성벽만 한 거인(약 125m)이 와요.
+   kinds: 0 키다리(느림) 1 기는 형(빠름) 2 머리 큰 형 3 보통. 4스테이지 = 기는 거인 2 + 아스트라곤 4. */
+const STAGE_PLAN = [
+  { waves: [2, 3], kinds: [3, 0, 3, 2, 3] },
+  { waves: [3, 4], kinds: [3, 1, 0, 2, 1, 3, 3] },
+  { waves: [3, 3, 4], kinds: [1, 2, 0, 1, 3, 2, 1, 0, 1, 3], wallTitan: true },
+  { waves: [2, 4], kinds: [1, 1], dragonsFrom: 2 },
+];
+const STAGE_WAVES = STAGE_PLAN.map((p) => p.waves);
+const stageCount = (st) => STAGE_PLAN[st - 1].waves.reduce((a, b) => a + b, 0);
+const stageStart = (st) => { let n = 0; for (let i = 1; i < st; i++) n += stageCount(i); return n; };
+const TOTAL_FOES = stageStart(5);
+function stageOfIdx(idx) { for (let st = 1; st <= 4; st++) if (idx < stageStart(st + 1)) return st; return 4; }
 function stageWaves(stage) { return STAGE_WAVES[stage - 1] || [1]; }
 function startWave() { startStage(); }
+function wallTitanEntrance(t, dirName) {   // 🧱 성벽 너머로 머리가 솟는 순간: 땅울림 + 김 기둥 + 스토리 카드
+  const now = performance.now();
+  S.shake = Math.max(S.shake, 1.4); vibrate([120, 60, 160, 60, 200]);
+  playScene(STORY[3].boss);
+  showStory('🧱 성벽을 넘는 자', `${dirName} 너머로 벽보다 큰 머리가 솟았다. 120m 성벽이 허리춤에 닿는다 — 목덜미까지 와이어로 기어올라 베어라! (8타)`, 5200);
+  mangaWord('쿠구구궁 !', true);
+  if (REAL) for (let i = 0; i < 5; i++) setTimeout(() => steamAt(t.pos.clone().add(V3(rand(-12, 12), 20 + i * 18, rand(-12, 12))), 8, 9, 4.5, .35, 7), i * 260);
+  S.spawnWarnUntil = now + 5200;
+}
 function startStage() {
-  S.stage = S.spawnedTotal >= 9 ? 4 : Math.min(4, Math.floor(S.spawnedTotal / 3) + 1);
+  S.stage = stageOfIdx(Math.min(S.spawnedTotal, TOTAL_FOES - 1));
   S.waveInStage = 1; S.intermissionUntil = 0; S.waveSpawned = 0;
   S.spawnLeft = Math.min(stageWaves(S.stage)[0], S.totalTitans - S.spawnedTotal);
   S.spawnAt = performance.now() + 2600; // 스토리 카드·벽 너머 연출을 볼 시간
@@ -2442,7 +2720,9 @@ function startStage() {
   S.introUntil = performance.now() + 2600;
   const th = STAGES[S.stage - 1];
   showStory(`🧱 ${S.stage}스테이지 · ${th.name}`, `${th.intro} (남은 건물 ${S.aliveBuildings || ''}채)`, 3600);
-  toast(S.stage === 4 ? `🐉 ${th.town} · 1파도 아스트라곤 ${S.spawnLeft}마리 — 보석 광장을 지켜라!` : `👹 ${th.town} · 1파도 거인 ${S.spawnLeft}마리 — 보석 광장으로 온다, 막아라!`, 3000);
+  try { Sfx.bgm && Sfx.bgm(true, 'battle', .55); } catch (e) {}   // .111 배경음악은 잔잔하게(평소의 절반 정도)
+  playScene(STORY[S.stage] && STORY[S.stage].intro);   // .111 영화식 스토리 장면(끝나면 거인이 와요)
+  toast(S.stage === 4 ? `🐉 ${th.town} · 1파도 기어 오는 거인 ${S.spawnLeft}마리 — 그 뒤엔 아스트라곤 — 보석 광장을 지켜라!` : `👹 ${th.town} · 1파도 거인 ${S.spawnLeft}마리 — 보석 광장으로 온다, 막아라!`, 3000);
   updateHud();
 }
 function playerBuilding() {
@@ -2491,13 +2771,13 @@ function updateDragon(t, dt, now) {
   const center = playerDist < 190 ? S.pos : V3(0, 0, 0);
   const toC = V3(center.x - t.pos.x, 0, center.z - t.pos.z);
   const distC = Math.max(1, toC.length()); toC.normalize();
-  const orbitR = 92 + (t.idx - 9) * 18;
+  const orbitR = 92 + (t.di || 0) * 18;
   const tangent = V3(-toC.z * t.orbitDir, 0, toC.x * t.orbitDir);
   const radial = clamp((distC - orbitR) / 40, -1, 1);
   const desired = tangent.multiplyScalar(17 * rage * (t.speedMul ?? 1)).addScaledVector(toC, radial * 15 * rage * (t.speedMul ?? 1));   // .109 날개(다리) 파괴 시 선회 느려짐
   t.vel.lerp(desired, 1 - Math.exp(-dt * .85));
   t.pos.addScaledVector(t.vel, dt);
-  const altT = 30 + (t.idx - 9) * 9 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
+  const altT = 30 + (t.di || 0) * 9 + Math.sin(now * .0006 + t.seed) * 5 + clamp(S.pos.y * .35, 0, 26);
   t.pos.y += (altT - t.pos.y) * Math.min(1, dt * .8);
   const sp = Math.hypot(t.vel.x, t.vel.z); t.moveSpeed = sp;
   if (sp > 1) {
@@ -2627,7 +2907,7 @@ function updateTitans(dt, now) {
       if (now >= S.grabbed.until) { S.grabbed = null; S.eaten = true; S.hp = 0; endGame(false); return; }
     }
   }
-  if (S.playing && S.spawnLeft > 0 && now >= S.spawnAt) {
+  if (S.playing && S.spawnLeft > 0 && now >= S.spawnAt && !sceneActive() && !coop.isGuest && titans.filter((t) => !t.dead).length < (isPad ? 4 : 6)) {   // .111 동시에 걸어오는 거인 수 상한(태블릿은 4)
     spawnTitan(); S.spawnLeft--; S.waveSpawned++; S.spawnAt = now + Math.max(1300, 3600 - S.wave * 300);
   }
   updateHoleInvasion(now); // .107 구멍 연속 침입
@@ -2635,6 +2915,7 @@ function updateTitans(dt, now) {
     const t = titans[i];
     if (t.dead) {
       const k = (now - t.deathAt) / 1000;
+      if (t.mesh.real) { if (realDeath(t, k, dt)) { scene.remove(t.mesh.root); titans.splice(i, 1); } continue; }   // .110 쓰러져 증발
       t.mesh.root.rotation.x = -Math.min(Math.PI / 2, k * 1.5);
       t.mesh.root.position.y = -Math.max(0, k - .7) * 2.2;
       if (k > 2.4) { scene.remove(t.mesh.root); titans.splice(i, 1); }
@@ -2808,6 +3089,8 @@ function updateTitans(dt, now) {
     const spd = t.moveSpeed || 0;
     const stride = clamp(spd / 13, 0, 1.25);
     t.gait += dt * (1.6 + spd * .62) * (t.state === 'jump' ? .35 : 1);
+    { const ph = Math.floor(t.gait / Math.PI); if (ph !== t._stepPh) { t._stepPh = ph;   // .111 거인 발소리: 가까울수록·클수록 크게(작게 깔림)
+        const d = t.pos.distanceTo(S.pos); if (!t.dragon && spd > .5 && d < 160) try { Sfx.step && Sfx.step(clamp((1 - d / 160) * t.mesh.scale * .35, .1, 1)); } catch (e) {} } }
     t.phase = t.gait;
     // squash 스프링: 웅크림·착지·점프에서 눌렸다 튀는 탄성
     const squashTarget = t.state === 'crouch' ? -.55 : t.state === 'jump' ? .38 : 0;
@@ -2943,11 +3226,12 @@ function updateTitans(dt, now) {
         S.village = Math.min(S.villageMax, S.village + 90); S.hp = Math.min(100, S.hp + 22); S.ki = Math.min(100, S.ki + 30);
         showStory(`🌊 ${S.waveInStage}파도 방어 성공!`, `정비 시간 12초 — 보석 광장 결계 +90 수리, 체력 +22 회복. 다음 파도 ${waves[S.waveInStage]}마리가 온다.`, 4200);
         toast('🔧 정비 시간! 결계 수리·체력 회복 — 다음 파도를 준비하세요', 3600); cheer(); updateHud();
+        if (S.waveInStage === 1 && STORY[S.stage] && STORY[S.stage].mid) playScene(STORY[S.stage].mid);
       } else if (now >= S.intermissionUntil) {
         S.intermissionUntil = 0; S.waveInStage++; S.waveSpawned = 0;
         S.spawnLeft = Math.min(waves[S.waveInStage - 1], S.totalTitans - S.spawnedTotal);
         S.spawnAt = now + 900;
-        toast(`🌊 ${S.waveInStage}파도! ${S.stage === 4 ? '아스트라곤' : '거인'} ${S.spawnLeft}마리 — 보석 광장을 지켜라!`, 3000);
+        toast(`🌊 ${S.waveInStage}파도! ${S.stage === 4 && S.waveInStage > 1 ? '아스트라곤' : '거인'} ${S.spawnLeft}마리 — 보석 광장을 지켜라!`, 3000);
         mangaWord('두둥 !', true); updateHud();
       }
     } else if (S.kills >= S.totalTitans) { saveProgress({ unlocked: 4, stage: 4, cleared: true }); endGame(true); return; }
@@ -2969,10 +3253,12 @@ function roofHeightAt(b, pos) {
   }
   const damaged = b.damageStage > 0;
   const hK = b.damageStage >= 2 ? .78 : b.damageStage === 1 ? .985 : 1;   // .109 단계별 지붕 높이
-  const apex = damaged ? b.h * hK + Math.max(b.w, b.d) * .1592 : b.top;
-  const base = damaged ? b.h * hK - 1.1 + Math.max(b.w, b.d) * .0608 : b.roofBase;
-  const q = Math.max(Math.abs(l.x) / (b.w * .54), Math.abs(l.z) / (b.d * .54));
-  if (q <= 1) return apex - (apex - base) * q; // 지붕 경사면을 그대로 밟아 캐릭터가 지붕 속에 숨지 않아요
+  const R = roofShape(b), drop = b.damageStage >= 2 ? 1.6 : damaged ? .3 : 0;
+  const base = damaged ? b.h * hK - .1 - drop : b.roofBase;
+  const apex = damaged ? base + R.rh * (b.damageStage >= 2 ? .82 : 1) : b.top;
+  const along = R.ridgeX ? Math.abs(l.x) : Math.abs(l.z), across = R.ridgeX ? Math.abs(l.z) : Math.abs(l.x);
+  const q = across / (R.span / 2);   // .111 맞배지붕: 용마루에서 처마까지 직선 경사
+  if (q <= 1 && along <= R.len / 2) return apex - (apex - base) * q; // 지붕 경사면을 그대로 밟아 캐릭터가 지붕 속에 숨지 않아요
   if (Math.abs(l.x) <= b.w / 2 && Math.abs(l.z) <= b.d / 2) return damaged ? b.h * hK : b.h;
   return 0;
 }
@@ -3300,7 +3586,7 @@ function updateHud() {
     $('waveText').textContent = rest ? `🔧 정비 ${rest}초 · 다음 ${S.waveInStage + 1}파도` : `${S.stage}스테이지/4 · ${S.waveInStage}파도/${wv.length} · ${STAGES[S.stage - 1].name}`; }
   const alive = titans.filter((t) => !t.dead).length;
   { const boss = titans.find((t) => !t.dead && t.colossus), foes = titans.filter((t) => !t.dead && t.holeFoe).length;
-    $('titanText').textContent = `남은 적 ${S.totalTitans - S.kills}/13 · 처치 ${S.kills}` + (boss ? ` · 👑 보스 ${boss.hitCount}/${boss.hitsToKill}타` : '') + (foes ? ` · 🕳️ 침입자 ${foes}` : ''); }
+    $('titanText').textContent = `남은 적 ${S.totalTitans - S.kills}/${S.totalTitans} · 처치 ${S.kills}` + (boss ? ` · 👑 보스 ${boss.hitCount}/${boss.hitsToKill}타` : '') + (foes ? ` · 🕳️ 침입자 ${foes}` : ''); }
   $('hpText').textContent = Math.ceil(S.hp);
   $('bladeFill').style.width = S.blade + '%';
   const cells = Math.floor(S.ki / 25);
@@ -3478,7 +3764,7 @@ function resetGame(stageArg, opts = {}) {
   resetBuildings();
   Object.assign(S, {
     playing: true, over: false, wave: stage, stage, storyStage: stage, transition: null,
-    kills: stage === 4 ? 9 : (stage - 1) * 3, spawnedTotal: stage === 4 ? 9 : (stage - 1) * 3, grabbed: null, eaten: false,
+    kills: stageStart(stage), spawnedTotal: stageStart(stage), totalTitans: TOTAL_FOES, grabbed: null, eaten: false,
     village: opts.keepVillage ?? S.villageMax, hp: opts.keepHp ?? 100, gas: 100, blade: 100,
     pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18, camYawT: Math.PI, camPitchT: .18, camPull: 1,
     ki: 75, kiCombo: 0, domainUsed: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0, linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, wireReelUntil: 0,
@@ -3494,15 +3780,16 @@ function endGame(won) {
   if (S.over) return;
   S.over = true; S.playing = false;
   $('endTitle').textContent = won ? '🏆 최종 벽을 지켰어요! 벽 밖 세상이 열렸어요!' : (S.eaten ? '👹 잡아먹혔어요…' : (S.hp <= 0 ? '쓰러졌어요…' : '💎 보석 광장 결계가 무너졌어요…'));
-  $('endText').textContent = won ? `4개 마을·벽을 모두 지켰어요 · 거인 9마리 + 아스트라곤 4마리 처치` : `${S.stage}스테이지 · ${STAGES[S.stage - 1].name}에서 멈췄어요 · 적 ${S.kills}/13마리 처치 — 이 스테이지부터 다시 도전할 수 있어요`;
+  $('endText').textContent = won ? `4개 마을·벽을 모두 지켰어요 · 거인·아스트라곤 ${S.totalTitans}마리 처치` : `${S.stage}스테이지 · ${STAGES[S.stage - 1].name}에서 멈췄어요 · 적 ${S.kills}/${S.totalTitans}마리 처치 — 이 스테이지부터 다시 도전할 수 있어요`;
   $('restartBtn').textContent = won ? '↻ 처음부터 다시 진격' : `↻ ${S.stage}스테이지 다시 도전`;
-  if (won) cheer(); refreshStageSelect();
+  if (won) { cheer(); playScene(STORY[4].clear); } refreshStageSelect();
   $('endPanel').hidden = false;
   vibrate([80, 50, 120]);
 }
 function closeMode() {
   try { hands && hands.stop(); } catch (e) {}
   if (voiceOn) toggleVoice();
+  try { Sfx.bgm && Sfx.bgm(false); } catch (e) {}
   parent.postMessage({ type: 'hs-close' }, '*');
 }
 function refreshStageSelect() {
@@ -3532,6 +3819,83 @@ playerMesh.root.position.copy(S.pos);
 camera.position.set(0, 11, 40); camera.lookAt(0, 5, 58);
 updateHud();
 
+/* ---------- .111 👥 친구와 온라인 협동 ---------- */
+const autoRes = { n: 0, acc: 0, last: 0, max: renderer.getPixelRatio() };
+const coop = createCoop({ onPeer(linked, nick, lost) {
+  coopChip(); if (linked) { toast(`👥 ${nick || '친구'}님과 연결됐어요! 같은 거인을 같이 벱니다`, 2600); cheer(); }
+  else if (lost) toast(`📶 ${nick || '친구'}님 연결이 잠시 끊겼어요 — 혼자 계속하다 다시 붙으면 이어서 해요`, 3200);
+  else toast('👥 친구가 나갔어요 — 혼자 계속해요', 2400);
+  if (!linked && partner) partner.root.visible = false;
+} });
+
+const NETC = { pAt: 0, dmAt: 0, tpAt: 0, stAt: 0, deadAt: 0, peerP: null, seen: 0 };
+let partner = null;
+function coopChip() {
+  let el = document.getElementById('coopChip');
+  if (!coop.enabled) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'coopChip'; document.body.appendChild(el); }
+  const st = coop.state;
+  el.textContent = st.status === 'linked' ? `👥 ${st.peerNick || '친구'} · 함께 방어 중${coop.isHost ? ' (방장)' : ''}` : st.status === 'lost' ? `📶 ${st.peerNick || '친구'} 재연결 중… (혼자 계속)` : '👥 친구 기다리는 중…';
+  el.className = st.status;
+}
+function ensurePartner() {
+  if (partner) return partner;
+  partner = buildPlayer();
+  partner.root.traverse((o) => { if (o.material && o.material.color && o.material.color.getHex() === 0x476b4f) { o.material = o.material.clone(); o.material.color.setHex(0x6b4a7a); } });
+  partner.cape.material = partner.cape.material.clone(); partner.cape.material.color.setHex(0x7a2f4a);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 8, 256, 48); g.fillStyle = '#ffe6c8'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText(coop.state.peerNick || '친구', 128, 43);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  tag.scale.set(3.2, .8, 1); tag.position.y = 3.1; partner.root.add(tag); partner.tag = tag; partner.tagNick = coop.state.peerNick;
+  return partner;
+}
+const titanByIdx = (i) => titans.find((t) => t.idx === i && !t.holeFoe);
+coop.on('sp', (d) => {
+  if (!coop.isGuest) return;
+  if (!S.playing || S.over || S.stage !== d.stage) { resetGame(d.stage, { keepHp: S.playing ? S.hp : 100 }); }
+  if (titanByIdx(d.i)) return;
+  S.spawnedTotal = d.i; spawnTitan(d.side); S.spawnLeft = Math.max(0, S.spawnLeft - 1); S.waveSpawned++;
+});
+coop.on('p', (d) => { NETC.peerP = d; NETC.seen = performance.now(); });
+coop.on('dm', (d) => { for (const [i, dmg, hc] of d.l || []) { const t = titanByIdx(i); if (!t || t.dead) continue;
+  t.hp -= dmg; t._nb -= dmg; t.hitCount = (t.hitCount || 0) + hc; t._nh += hc; showTitanHp(t);
+  if (REAL && t.mesh.real && dmg > 0) { const hp = t.pos.clone(); hp.y += t.mesh.height * .6; woundFx(hp, dmg > 80, t); }
+  if (t.hp <= 0 || t.hitCount >= (t.hitsToKill || 2)) { t._netKill = true; killTitan(t); } } });
+coop.on('k', (d) => { const t = titanByIdx(d.i); if (t && !t.dead) { t._netKill = true; killTitan(t); } });
+coop.on('dead', (d) => { for (const i of d.l || []) { const t = titanByIdx(i); if (t && !t.dead) { t._netKill = true; killTitan(t); } } });
+coop.on('tp', (d) => { if (!coop.isGuest) return; for (const [i, x, z, yaw] of d.l || []) { const t = titanByIdx(i); if (t) t._np = { x, z, yaw }; } });
+coop.on('st', (d) => {
+  if (!coop.isGuest || S.transition) return;
+  if (!S.playing || S.stage !== d.stage) resetGame(d.stage, { keepHp: S.playing ? S.hp : 100 });
+});
+coop.on('fx', (d) => { const pt = V3(d.x, d.y, d.z); if (REAL) realSkillImpact(d.k, pt, d.r || 8, null); else burst(pt, 0xffd28a, 16, 8, .8, 1.2); });
+function coopTick(dt, now) {
+  if (!coop.enabled) return;
+  coop.tick(now);
+  if (!coop.linked) return;
+  if (now - (NETC.chipAt || 0) > 1000) { NETC.chipAt = now; coopChip(); if (partner && partner.tagNick !== coop.state.peerNick) { partner.root.remove(partner.tag); scene.remove(partner.root); partner = null; } }
+  if (now - NETC.pAt > 100) { NETC.pAt = now;   // 내 위치 10번/초
+    coop.emit('p', { x: +S.pos.x.toFixed(2), y: +S.pos.y.toFixed(2), z: +S.pos.z.toFixed(2), vx: +S.vel.x.toFixed(1), vy: +S.vel.y.toFixed(1), vz: +S.vel.z.toFixed(1), yaw: +S.yaw.toFixed(2), hp: S.hp | 0, st: S.stage, w: S.wire ? 1 : 0 }); }
+  if (now - NETC.dmAt > 150) { NETC.dmAt = now;   // 내가 준 데미지(증분)
+    const l = [];
+    for (const t of titans) { if (t.holeFoe || t._nb == null) continue; const d = Math.max(0, t._nb - Math.max(t.hp, 0)), hc = Math.max(0, (t.hitCount || 0) - t._nh);
+      if (d > 0 || hc > 0) { l.push([t.idx, Math.round(d), hc]); t._nb -= d; t._nh += hc; } }
+    if (l.length) coop.emit('dm', { l }); }
+  if (now - NETC.deadAt > 1000) { NETC.deadAt = now; const l = titans.filter((t) => t.dead && !t.holeFoe).map((t) => t.idx); if (l.length) coop.emit('dead', { l }); }
+  if (coop.isHost && now - NETC.tpAt > 200) { NETC.tpAt = now; const l = titans.filter((t) => !t.dead && !t.holeFoe && !t.dragon).map((t) => [t.idx, +t.pos.x.toFixed(1), +t.pos.z.toFixed(1), +t.yaw.toFixed(2)]); if (l.length) coop.emit('tp', { l }); }
+  if (coop.isHost && now - NETC.stAt > 2000 && S.playing) { NETC.stAt = now; coop.emit('st', { stage: S.stage }); }
+  if (coop.isGuest) for (const t of titans) { if (!t._np || t.dead) continue;   // 방장 위치로 부드럽게 맞춤
+    const k = 1 - Math.exp(-dt * 2.5); t.pos.x += (t._np.x - t.pos.x) * k; t.pos.z += (t._np.z - t.pos.z) * k;
+    let dy = t._np.yaw - t.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); t.yaw += dy * k; t.mesh.root.position.x = t.pos.x; t.mesh.root.position.z = t.pos.z; }
+  const P = NETC.peerP;
+  if (P) { const pm = ensurePartner(); pm.root.visible = now - NETC.seen < 6000 && P.st === S.stage;
+    const lead = Math.min(.25, (now - NETC.seen) / 1000);
+    const tx = P.x + P.vx * lead, ty = P.y + P.vy * lead, tz = P.z + P.vz * lead, k = 1 - Math.exp(-dt * 12);
+    pm.root.position.x += (tx - pm.root.position.x) * k; pm.root.position.y += (ty - pm.root.position.y) * k; pm.root.position.z += (tz - pm.root.position.z) * k;
+    let dy = P.yaw - pm.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); pm.root.rotation.y += dy * k;
+    if (REAL && Math.hypot(P.vx, P.vy, P.vz) > 18 && Math.random() < dt * 20) smoke.burst(pm.root.position.clone().add(V3(0, 1, 0)), 1, { vel: V3(-P.vx * .2, 0, -P.vz * .2), spread: 2, size: .7, grow: 3, life: .6, alpha: .45, drag: 2.6 }); }
+}
+coop.connect(); coopChip();
 function loop(nowMs) {
   requestAnimationFrame(loop);
   let dt = clamp((nowMs - S.last) / 1000, 0, .05); S.last = nowMs;
@@ -3573,6 +3937,11 @@ function loop(nowMs) {
     camera.position.set(0, 172 - k * 148, WORLD + 110 - k * (WORLD + 72));
     camera.lookAt(0, 16, 0);
   }
+  if (S.playing && !S.transition && sceneActive() && nowMs >= S.introUntil) {   // .111 스토리 장면 동안: 도시를 크게 도는 영화 카메라
+    const a = nowMs * .00006 + (S.stage || 1) * 1.3, r = WORLD * .82;
+    camera.position.set(Math.sin(a) * r, 150 + Math.sin(nowMs * .00025) * 18, Math.cos(a) * r);
+    camera.lookAt(Math.sin(a + 2.4) * 60, 30, Math.cos(a + 2.4) * 60);
+  }
   weave.update(dt, { fp: S.fp && S.playing ? 1 : 0, charging: !!titanChg, key: titanChg ? titanChg.key : '',
     level: titanChg ? clamp((performance.now() - titanChg.t0) / 1200, 0, 1) : 0,
     hand: (handOn && hands && hands.chargeInfo && hands.chargeInfo()) ? (() => { const ci = hands.chargeInfo(); return { on: true, x: ci.ax || 0, y: ci.ay || 0, spread: clamp(0.5 + (ci.depth || 0) * 0.35, 0, 1) }; })() : null,
@@ -3595,11 +3964,17 @@ function loop(nowMs) {
     jc.beam.material.opacity = .05 + k * .14; } }
   if (!(S.playing && !S.over)) vfx.update(dt);
   if (!(S.playing && !S.over)) updateFx(dt);
+  { const A = autoRes; A.n++; A.acc += (nowMs - (A.last || nowMs)); A.last = nowMs;   // .111 태블릿 자동 해상도: 2초 평균 프레임으로 화질 조절
+    if (A.acc > 2000) { const fps = A.n * 1000 / A.acc; A.n = 0; A.acc = 0; const pr = renderer.getPixelRatio();
+      if (fps < 42 && pr > .8) { renderer.setPixelRatio(Math.max(.8, pr - .15)); resize(); }
+      else if (fps > 57 && pr < A.max - .01) { renderer.setPixelRatio(Math.min(A.max, pr + .1)); resize(); } } }
+  coopTick(dt, nowMs);   // .111 친구와 온라인 협동
+  realTick(dt, nowMs);   // .110 실사 연출
   renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
 
 /* 테스트/디버그용 작은 문 */
-window.TitanDebug = { wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD, holePortals, openHolePortal, spawnHoleFoe, updateHoleInvasion, holeCap, holeInterval, initTitanParts, damageTitanPart, titanPartAt, partBroken, counterBossTele, clearBossTele, teleRingFx, debrisPool, crackMeshes, impactGlow, updateDebris };
+window.TitanDebug = { renderer, coop: () => coop, wallHp:()=>wallHp, wallBroken:()=>wallBroken, damageWallSegment, bigBirds, STAGES, STAGE_WAVES, stageWaves, applyStageTheme, loadProgress, saveProgress, beginAdvance, showStory, startStage, playerBuilding, grabPlayer, escapeGrab, MAP_SEED, S, camera, weave, setFp, titanZoom, titans, buildings, skillShots, vfxShots, fxMeshes, resetGame, resetBuildings, damageBuildings, groundHeight, roofHeightAt, toggleWire, rope, railPoint, wallTopY, slash, dash, spawnTitan, voiceCommand, castSkill, impactSkill, skillTargetPoint, beginTitanCharge, releaseTitanCharge, titanChargeable, getTitanChg: () => titanChg, castDomain, tapBuilding, flyToBuilding, startRail, setTapMode, pickBuilding, toggleSlow, isSlow, startWireReel, nearestTitan, hurtTitan, WORLD, holePortals, openHolePortal, spawnHoleFoe, updateHoleInvasion, holeCap, holeInterval, initTitanParts, damageTitanPart, titanPartAt, partBroken, counterBossTele, clearBossTele, teleRingFx, debrisPool, crackMeshes, impactGlow, updateDebris };
 refreshStageSelect(); applyStageTheme(loadProgress().stage);
 if (new URLSearchParams(location.search).has('autostart')) resetGame(Number(new URLSearchParams(location.search).get('stage')) || loadProgress().stage);
