@@ -10,7 +10,7 @@ Play 스토어를 거치지 않고 Releases 에서 내려받아 설치해요.
 | 버전 | `version.json` 의 버전 (예: 2026.12.10.11) → versionCode `2026121011` |
 | minSdk / targetSdk | 24 / 34 |
 | APK 크기 | 약 26 MB (손 인식 모델 30 MB 포함, 압축) |
-| 다운로드 | https://github.com/aa7230-max/pot-game/releases/download/apk-latest/farm-world.apk |
+| 다운로드 | https://aa7230-max.github.io/pot-game/download/pot-game.apk |
 | 릴리스 페이지 | https://github.com/aa7230-max/pot-game/releases/tag/apk-latest |
 
 ## 설치
