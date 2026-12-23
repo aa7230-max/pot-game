@@ -1,21 +1,21 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.23.114';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.114';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.114';
-import { createVfx } from '../battle/vfx.js?v=2026.12.23.114';
-import { Sfx } from '../battle/audio.js?v=2026.12.23.114';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.114';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.114';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.114';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.114';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.114';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.114';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.23.114'; // 🐉 마지막 스테이지 아스트라곤 4마리
-import { createCoop } from './coop.js?v=2026.12.23.114'; // .111 친구와 온라인 협동
-import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.114'; // .111 스토리 장면
-import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.23.114'; // .110 실사풍
+import { createHands } from '../battle/gesture.js?v=2026.12.23.115';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.115';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.115';
+import { createVfx } from '../battle/vfx.js?v=2026.12.23.115';
+import { Sfx } from '../battle/audio.js?v=2026.12.23.115';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.115';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.115';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.115';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.115';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.115';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.115';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.23.115'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createCoop } from './coop.js?v=2026.12.23.115'; // .111 친구와 온라인 협동
+import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.115'; // .111 스토리 장면
+import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.23.115'; // .110 실사풍
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
