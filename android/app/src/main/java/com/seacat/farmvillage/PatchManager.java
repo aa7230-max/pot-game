@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PatchManager {
 
     public static final String TAG = "FarmPatch";
-    public static final String BASE_URL = "https://aa7230-max.github.io/farm-village/";
+    public static final String BASE_URL = "https://aa7230-max.github.io/pot-game/";
     private static final String MANIFEST_NAME = "patch-manifest.json";
     private static final String VERSION_NAME = "version.json";
     private static final int MAX_FILES = 4000;

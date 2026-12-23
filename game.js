@@ -389,7 +389,7 @@ function setTrack(name) {   // 'field'(준 곡 sky) | 'battle'(준 곡 battle) |
   clearTimeout(MUS.swap);
   if (!name) { if (MUS.el) MUS.el.pause(); return; }
   MUS.swap = setTimeout(() => {
-    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.23.111' : './battle/bgm-sky.js?v=2026.12.23.111').then((m) => {
+    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.23.112' : './battle/bgm-sky.js?v=2026.12.23.112').then((m) => {
       if (MUS.cur !== name) return;
       const bin = atob(m.BGM);
       const bytes = new Uint8Array(bin.length);
@@ -3816,7 +3816,7 @@ function castAdvTen(key) { if(key==='shadow' && !((JSON.parse(localStorage.getIt
 async function toggleAdvVoice() {
   if (!advVoice) {
     try {
-      const mod = await import('./battle/voice.js?v=2026.12.23.111');
+      const mod = await import('./battle/voice.js?v=2026.12.23.112');
       advVoice = mod.createVoice({
         allowedKeys: () => [...new Set([...advSkills().map(s => s.key), ...ADV_TEN, 'barrier', 'domain', 'dash', 'slow'])],
         onSkill: (key, text) => {
@@ -4060,8 +4060,8 @@ async function toggleAdvHands() {
   advHandBusy = true;
   try {
     if (!advHands) {
-      const mod = await import('./battle/gesture.js?v=2026.12.23.111');
-      const ntMod = await import('./battle/notouch.js?v=2026.12.23.111');
+      const mod = await import('./battle/gesture.js?v=2026.12.23.112');
+      const ntMod = await import('./battle/notouch.js?v=2026.12.23.112');
       advNoTouch = ntMod.createNoTouch({
         onMove: m => { advNoTouchMove = m; },
         onShape: shape => advIntents.push({ k:'ntShape', shape }),
@@ -4922,10 +4922,10 @@ app.addEventListener('pointerdown', e => {
   const heroCols = ['#ffd34d','#ff8fb8','#7fd0ff','#8fe08a','#b99cff','#ff9f5a'];
   const paintHero = () => {
     const f = $('heroFace'), n = $('heroName'), d = $('heroDesc'); if (!f) return;
-    f.textContent = { mage: '🧙', archer: '🏹', warrior: '⚔️' }[profile.cls] || '🧙';
+    f.textContent = '🗡️';   // .112 직업 고르기 없음: 모두 같은 조사병
     f.style.borderColor = heroCols[profile.color | 0] || heroCols[0];
     if (n) n.textContent = profile.nick || '모험가';
-    if (d) d.innerHTML = ({ mage: '마법사 · 번개로 여럿을 한 번에 묶어요.', archer: '궁수 · 화살비로 넓은 곳을 쓸어요.', warrior: '전사 · 가까이서 회전 베기로 밀어내요.' }[profile.cls] || '') + '<br>스킬은 음성으로 “결계”, “1번”부터 “13번”, “영역전개”라고 외치면 나가요.';
+    if (d) d.innerHTML = '조사병 · 쌍칼과 와이어로 날아 거인의 목덜미를 베어요.<br>스킬은 음성으로 “결계”, “1번”부터 “13번”, “영역전개”라고 외치면 나가요.';
   };
   document.querySelectorAll('#colorPick .sw').forEach(b => b.onclick = () => {
     profile.color = +b.dataset.k; saveProfile(); tintPlayer(); paintHero();
@@ -6005,9 +6005,9 @@ window.addEventListener('pageshow', farmResume);
 })().catch(e => showErr('BOOT: ' + (e.stack || e.message)));
 
 /* ================= 설정 · 업데이트 확인 ================= */
-const APP_VERSION = '2026.12.23.111';
+const APP_VERSION = '2026.12.23.112';
 const UPDATE_URL = 'https://aa7230-max.github.io/pot-game/version.json';
-const APK_URL = 'https://github.com/aa7230-max/pot-game/releases/download/apk-latest/pot-game.apk';
+const APK_URL = 'https://github.com/aa7230-max/pot-game/releases/download/apk-latest/farm-world.apk';
 let updBusy = false;   // 확인 중에 다시 눌러도 요청이 겹치지 않게 해요
 let patchBusy = false; // 패치를 내려받는 중인지
 // 버전 비교 (2026.12.10.15 처럼 점으로 나뉜 숫자) — 서버가 '더 새'일 때만 안내해요
