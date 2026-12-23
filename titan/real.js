@@ -134,6 +134,24 @@ export function makeRealTextures(THREE, isPad) {
       const x = r() * R, y = r() * R; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 3 * k, y - (2 + r() * 5) * k); g.stroke(); }
     T.grass = tex(THREE, c, 90, 90);
   }
+  /* .112 나뭇잎 (잎 덩어리 + 그늘 + 결) — 각진 공 대신 잎 뭉치로 보이게 */
+  {
+    const S = 256 * k | 0, [c, g] = canvas(S); const [hc, hg] = canvas(S); const r = rng(53);
+    g.fillStyle = '#8aa874'; g.fillRect(0, 0, S, S); hg.fillStyle = '#404040'; hg.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600 * k; i++) { const x = r() * S, y = r() * S, w = (2 + r() * 4) * k, v = r();
+      g.fillStyle = `rgb(${120 + v * 100 | 0},${150 + v * 95 | 0},${90 + v * 60 | 0})`; g.beginPath(); g.ellipse(x, y, w, w * .55, r() * 3, 0, 7); g.fill();
+      hg.fillStyle = `rgb(${120 + v * 120 | 0},${120 + v * 120 | 0},${120 + v * 120 | 0})`; hg.beginPath(); hg.ellipse(x, y, w, w * .55, 0, 0, 7); hg.fill(); }
+    blotches(g, S, S, r, 30, '40,60,30', .2, .4, 12 * k, 40 * k);
+    T.leaf = tex(THREE, c, 2, 2); T.leafN = tex(THREE, heightToNormal(hc, 2.8), 2, 2, false);
+  }
+  /* 산 바위 (줄무늬 지층 + 얼룩) */
+  {
+    const S = 256 * k | 0, [c, g] = canvas(S); const r = rng(61);
+    g.fillStyle = '#76716c'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 70; i++) { const y = r() * S, v = 90 + r() * 60 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},.25)`; g.fillRect(0, y, S, (1 + r() * 5) * k); }
+    blotches(g, S, S, r, 60, '60,56,50', .12, .3, 8 * k, 40 * k); blotches(g, S, S, r, 40, '150,146,138', .08, .2, 8 * k, 30 * k);
+    T.rock = tex(THREE, c, 6, 3);
+  }
   return T;
 }
 
@@ -619,4 +637,57 @@ function mergeRigid(THREE, root, pivots, keep) {
       for (const m of list) m.parent && m.parent.remove(m);
     }
   }
+}
+
+/* .112 나무 수관: 잎 뭉치 7~9개를 합친 한 덩어리(부드러운 음영) — 인스턴스 그대로 그리기 1번 */
+export function canopyGeo(THREE) {
+  const r = rng(97), parts = [];
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.IcosahedronGeometry(1, 2), pa = g.attributes.position;
+    const rad = i === 0 ? 2.6 : 1.4 + r() * 1.2, a = r() * 6.28, d = i === 0 ? 0 : 1.6 + r() * 1.3;
+    const cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = (i === 0 ? .4 : r() * 2.4 - .6);
+    const cache = {};
+    for (let k = 0; k < pa.count; k++) { const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k), key = x.toFixed(3) + y.toFixed(3) + z.toFixed(3);
+      const f = cache[key] || (cache[key] = .82 + r() * .3); pa.setXYZ(k, cx + x * rad * f, cy + y * rad * f * .85, cz + z * rad * f); }
+    parts.push(g.toNonIndexed());
+  }
+  let n = 0; parts.forEach((g) => n += g.attributes.position.count);
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const g of parts) { const p = g.attributes.position; pos.set(p.array, o * 3);
+    for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k); uv[(o + k) * 2] = Math.atan2(z, x) / 6.28 * 3; uv[(o + k) * 2 + 1] = y / 4; } o += p.count; }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.computeVertexNormals();
+  // 법선을 수관 중심에서 바깥쪽으로 섞어 덩어리 이음매가 각져 보이지 않게
+  const nr = out.attributes.normal; for (let k = 0; k < nr.count; k++) { const x = pos[k * 3], y = pos[k * 3 + 1] - .6, z = pos[k * 3 + 2], l = Math.hypot(x, y, z) || 1;
+    const nx = nr.getX(k) * .45 + x / l * .55, ny = nr.getY(k) * .45 + y / l * .55, nz = nr.getZ(k) * .45 + z / l * .55, m = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(k, nx / m, ny / m, nz / m); }
+  out.scale(1.15, 1.15, 1.15);
+  return out;
+}
+
+/* .112 산: 매끈한 음영 + 바위 결 + 꼭대기 눈 (정점 색) */
+export function mountainGeo(THREE) {
+  const g = new THREE.ConeGeometry(1, 1, 64, 28), pa = g.attributes.position, col = new Float32Array(pa.count * 3);
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), a = Math.atan2(z, x), hk = y + .5;
+    const n = 1 + Math.sin(a * 5 + y * 7) * .12 + Math.sin(a * 11 - y * 13) * .07 + Math.sin(a * 23 + y * 29) * .035 + Math.sin(a * 47 + y * 41) * .018;
+    const sag = hk > .8 ? .5 + (1 - hk) * 2.5 : 1, ridge = 1 + Math.abs(Math.sin(a * 4)) * .08 * (1 - hk);
+    pa.setXYZ(i, x * n * sag * ridge, y * (1 + Math.sin(a * 3) * .06) + Math.sin(a * 9) * .02 * (1 - hk), z * n * sag * ridge);
+    const snow = Math.min(1, Math.max(0, (hk - .66 + Math.sin(a * 13) * .05) / .12)), grass = Math.min(1, Math.max(0, (.16 - hk) / .16));
+    const rr = .62 * (1 - snow) + .95 * snow, gg = .6 * (1 - snow) + .96 * snow, bb = .58 * (1 - snow) + 1 * snow;
+    col[i * 3] = rr * (1 - grass) + .42 * grass; col[i * 3 + 1] = gg * (1 - grass) + .5 * grass; col[i * 3 + 2] = bb * (1 - grass) + .34 * grass; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+
+/* .112 큰 새: 종이 같은 판 날개 대신 깃털 끝이 갈라진 날개 실루엣 + 매끈한 몸 */
+export function birdParts(THREE) {
+  const wing = new THREE.Shape(); wing.moveTo(0, .35); wing.bezierCurveTo(2.2, .9, 4.8, .8, 6.6, .25);
+  const tips = [[7.4, -.2], [6.6, -.35], [7.0, -.75], [6.0, -.7], [6.2, -1.15], [5.2, -.95]];
+  for (const [x, y] of tips) wing.lineTo(x, y);
+  wing.bezierCurveTo(3.6, -1.3, 1.6, -1.05, 0, -.75); wing.lineTo(0, .35);
+  const wg = new THREE.ShapeGeometry(wing, 10); wg.rotateX(Math.PI / 2);
+  const tail = new THREE.Shape(); tail.moveTo(-.4, 0); tail.lineTo(-1.1, -2.6); tail.lineTo(-.4, -2.3); tail.lineTo(0, -2.7); tail.lineTo(.4, -2.3); tail.lineTo(1.1, -2.6); tail.lineTo(.4, 0); tail.lineTo(-.4, 0);
+  const tg = new THREE.ShapeGeometry(tail); tg.rotateX(Math.PI / 2);
+  const body = new THREE.SphereGeometry(1, 20, 14); body.scale(.62, .55, 2.0);
+  const head = new THREE.SphereGeometry(.5, 16, 12);
+  const beak = new THREE.ConeGeometry(.2, 1.0, 12); beak.rotateX(Math.PI / 2);
+  return { wg, tg, body, head, beak };
 }
