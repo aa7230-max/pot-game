@@ -1,21 +1,21 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.23.112';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.112';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.112';
-import { createVfx } from '../battle/vfx.js?v=2026.12.23.112';
-import { Sfx } from '../battle/audio.js?v=2026.12.23.112';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.112';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.112';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.112';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.112';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.112';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.112';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.23.112'; // 🐉 마지막 스테이지 아스트라곤 4마리
-import { createCoop } from './coop.js?v=2026.12.23.112'; // .111 친구와 온라인 협동
-import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.112'; // .111 스토리 장면
-import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.23.112'; // .110 실사풍
+import { createHands } from '../battle/gesture.js?v=2026.12.23.113';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.113';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.113';
+import { createVfx } from '../battle/vfx.js?v=2026.12.23.113';
+import { Sfx } from '../battle/audio.js?v=2026.12.23.113';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.113';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.113';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.113';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.113';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.113';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.113';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.23.113'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createCoop } from './coop.js?v=2026.12.23.113'; // .111 친구와 온라인 협동
+import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.113'; // .111 스토리 장면
+import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.23.113'; // .110 실사풍
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -718,7 +718,11 @@ function buildPlayerReal() {
   scene.add(root);
   return { root, body, blades, legs, cape, procedural: [torso, head, hair, ...legs], real: true };
 }
-const playerMesh = REAL ? buildPlayerReal() : buildPlayer();
+// .113 거인 수호전 캐릭터: 'mine' = 내가 그린 뮤즈 신사(라인) 캐릭터, 'soldier' = 사람 비율 조사병. 기본은 내 캐릭터.
+const TITAN_HERO = (() => { try { const q = new URLSearchParams(location.search).get('hero'); if (q === 'mine' || q === 'soldier') return q; return localStorage.getItem('titan-hero') === 'soldier' ? 'soldier' : 'mine'; } catch (e) { return 'mine'; } })();
+const SOLDIER = REAL && TITAN_HERO === 'soldier';
+const LINE_HERO = REAL ? TITAN_HERO === 'mine' : charStyle() === 'line';
+const playerMesh = SOLDIER ? buildPlayerReal() : buildPlayer();
 if (REAL) {   // .110 입체기동 장비: 허리 양쪽 가스통·칼집·벨트 (캐릭터 모델 위에 항상 보이게)
   const rig = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({ color: 0xa3abb3, metalness: .85, roughness: .32 });
@@ -734,7 +738,7 @@ if (REAL) {   // .110 입체기동 장비: 허리 양쪽 가스통·칼집·벨�
   rig.traverse((o) => { if (o.isMesh) o.castShadow = !isPad; });
   playerMesh.body.add(rig); playerMesh.rig = rig;
 }
-if (!REAL && charStyle() === 'line') {   // ✏️ 라인 졸라맨 + 쌍칼 유지, 망토·가스통은 그대로
+if (LINE_HERO) {   // ✏️ 라인 졸라맨 + 쌍칼 유지, 망토·가스통은 그대로
   const prof = (() => { try { return { cls: 'mage', color: 0, ...JSON.parse(localStorage.getItem('farm-v5-profile') || '{}') }; } catch (e) { return { cls: 'mage', color: 0 }; } })();
   const PAL = [0xffd34d, 0xff8fb8, 0x7fd0ff, 0x8fe08a, 0xb99cff, 0xff9f5a];
   const line = createLineHero(THREE, PAL[(prof.color | 0) % PAL.length], prof.cls, 1.25);
@@ -744,7 +748,7 @@ if (!REAL && charStyle() === 'line') {   // ✏️ 라인 졸라맨 + 쌍칼 유
 /* 기본 팟 게임 캐릭터 동기화: 같은 PLAYER_FBX·직업·색(profile)을 그대로 가져와요.
    로딩 실패 시 위 절차적 병사로 자동 대체돼 게임이 멈추지 않아요. */
 (function loadFarmCharacter() {
-  if (REAL) return;   // .112 실사 모드는 직업·캐릭터 모습 설정과 상관없이 늘 같은 조사병(입체기동 장비)으로 나와요
+  if (REAL) return;   // .113 실사 모드는 내 캐릭터(라인) 또는 조사병 / .112 실사 모드는 직업·캐릭터 모습 설정과 상관없이 늘 같은 조사병(입체기동 장비)으로 나와요
   if (charStyle() === 'line') return;   // 라인 모드에서는 모델을 안 불러와 가볍게
   const profile = (() => { try { return { cls: 'mage', color: 0, ...JSON.parse(localStorage.getItem('farm-v5-profile') || '{}') }; } catch (e) { return { cls: 'mage', color: 0 }; } })();
   const PAL = [0xffd34d, 0xff8fb8, 0x7fd0ff, 0x8fe08a, 0xb99cff, 0xff9f5a];
@@ -3439,12 +3443,14 @@ function roofHeightAt(b, pos) {
   if (Math.abs(l.x) <= b.w / 2 && Math.abs(l.z) <= b.d / 2) return damaged ? b.h * hK : b.h;
   return 0;
 }
+const WALL_IN = WORLD - 12.5, WALL_OUT = WORLD - 5;   // .113 벽(두께 7m, 중심 WORLD-8)의 안쪽·바깥 면 + 몸 여유
+function wallGapAt(pos) { if (typeof wallBroken === 'undefined') return false; const a = (Math.atan2(pos.z, pos.x) + Math.PI * 2) % (Math.PI * 2); return !!wallBroken[Math.round(a / (Math.PI * 2) * 72) % 72]; }
 function wallTopY() { return 120 * (1 + ((S.stage || 1) - 1) * .05); }
 function groundHeight(pos) {
   let y = 0;
   for (const b of buildings) y = Math.max(y, roofHeightAt(b, pos));
   const rr = Math.hypot(pos.x, pos.z), wt = wallTopY();
-  if (rr >= WORLD - 17 && rr < WORLD + 4 && pos.y > wt - 22) y = Math.max(y, wt); // 🧱 v98 성벽 위를 걸을 수 있어요(경계 포함)
+  if (rr >= WALL_IN && rr <= WALL_OUT && pos.y > wt - 22 && !wallGapAt(pos)) y = Math.max(y, wt); // 🧱 .113 실제 벽 두께(안쪽~바깥 면) 위만 걸을 수 있어요. 무너진 틈 위는 떨어져요
   return y;
 }
 function resolveBuildingCollision(prevPos) {
@@ -3562,7 +3568,7 @@ function updatePlayer(dt) {
         vibrate(35); updateHud();
       }
     } else if (dist < 6.5) { const wt3 = wallTopY(), rr3 = Math.hypot(S.wire.x, S.wire.z);
-      if (rr3 > WORLD - 20 && S.wire.y > wt3 - 4) { S.pos.y = Math.max(S.pos.y, wt3); S.vel.multiplyScalar(.25); } // 성벽 꼭대기 착지
+      if (rr3 > WALL_IN - 2 && S.wire.y > wt3 - 4 && !wallGapAt(S.wire)) { const k3 = clamp(Math.hypot(S.pos.x, S.pos.z), WALL_IN + .5, WALL_OUT - .5) / Math.max(.001, Math.hypot(S.pos.x, S.pos.z)); S.pos.x *= k3; S.pos.z *= k3; S.pos.y = Math.max(S.pos.y, wt3); S.vel.multiplyScalar(.25); } // 성벽 꼭대기 착지
       S.wireReelUntil = 0; toggleWire(); }
   }
   const gasOn = (S.gasHeld || S.handGas); // 가스 안 떨어짐
@@ -3583,13 +3589,14 @@ function updatePlayer(dt) {
   // 벽 높이(120m×스테이지 배율) 아래에서는 원 안쪽으로 막고, 벽 위로 날아오르면 넘어갈 수 있어요.
   { const wallH = wallTopY(), rr = Math.hypot(S.pos.x, S.pos.z);
     // 꼭대기에 가까워질수록 벽 위(반경 WORLD-8)까지 나갈 수 있게 허용 반경을 넓혀요
-    const maxR = WORLD - 16 + clamp((S.pos.y - (wallH - 30)) / 30, 0, 1) * 15;
+    // .113 벽 몸통 속으로 파고드는 오류 수정: 꼭대기 높이(±3m) 전에는 안쪽 면에서 막고, 꼭대기에서는 바깥 면까지만 걸어요
+    const maxR = S.pos.y >= wallH - 3 && !wallGapAt(S.pos) ? WALL_OUT : WALL_IN;
     if (S.pos.y < wallH + 2 && rr > maxR) { const k = maxR / rr; S.pos.x *= k; S.pos.z *= k;
       const out = V3(S.pos.x, 0, S.pos.z).normalize(), ov = S.vel.dot(out); if (ov > 0) S.vel.addScaledVector(out, -ov * 1.05); } }
   S.pos.x = clamp(S.pos.x, -WORLD + 4, WORLD - 4);
   S.pos.z = clamp(S.pos.z, -WORLD + 4, WORLD - 4);
   resolveBuildingCollision(prevPos);
-  { const rr2 = Math.hypot(S.pos.x, S.pos.z), wt2 = wallTopY(), maxR2 = WORLD - 16 + clamp((S.pos.y - (wt2 - 30)) / 30, 0, 1) * 15; if (rr2 > maxR2) { const k = maxR2 / rr2; S.pos.x *= k; S.pos.z *= k; } } // v98 성벽 위에서는 걷고, 아래에서는 통과 금지
+  { const rr2 = Math.hypot(S.pos.x, S.pos.z), wt2 = wallTopY(), maxR2 = S.pos.y >= wt2 - 3 && !wallGapAt(S.pos) ? (S.pos.y < wt2 + 2 ? WALL_OUT : WORLD - 4) : WALL_IN; if (rr2 > maxR2) { const k = maxR2 / rr2; S.pos.x *= k; S.pos.z *= k; } } // v98 성벽 위에서는 걷고, 아래에서는 통과 금지
   const gy = groundHeight(S.pos);
   if (S.pos.y <= gy) {
     S.pos.y = gy;
@@ -3601,7 +3608,7 @@ function updatePlayer(dt) {
   }
   S.pos.y = Math.min(S.pos.y, 165); // 성벽(120m+) 위까지 올라갈 수 있게
 
-  { const rrW = Math.hypot(S.pos.x, S.pos.z), onWall = rrW >= WORLD - 17 && rrW < WORLD + 2 && Math.abs(S.pos.y - wallTopY()) < 2.5;
+  { const rrW = Math.hypot(S.pos.x, S.pos.z), onWall = rrW >= WALL_IN && rrW <= WALL_OUT && Math.abs(S.pos.y - wallTopY()) < 2.5;
     if (onWall && !S.onWall) { S.camYawT = Math.atan2(S.pos.x, S.pos.z); S.camPitchT = -.28; toast('🧱 성벽 위! 마을이 한눈에 보여요', 2200); vibrate(25); }
     S.onWall = onWall; }
   const speed = Math.hypot(S.vel.x, S.vel.z);
@@ -3738,11 +3745,14 @@ function updatePlayer(dt) {
   let pullT = 1;
   for (let i = 2; i <= 7; i++) { const t = i / 7;
     const sx = head.x + camDir.x * camDist0 * t, sy = head.y + camDir.y * camDist0 * t, sz = head.z + camDir.z * camDist0 * t;
-    if (sy < groundHeight({ x: sx, y: sy, z: sz }) + 1.5) { pullT = Math.max(.3, (i - 1) / 7); break; } }
+    const sr = Math.hypot(sx, sz);
+    if (sy < groundHeight({ x: sx, y: sy, z: sz }) + 1.5 || (sr > WALL_IN - 1 && sy < wallTopY() + 1.5 && !wallGapAt({ x: sx, z: sz }))) { pullT = Math.max(.12, (i - 1) / 7); break; } }   // .113 성벽 몸통에 카메라가 묻히지 않게
   S.camPull += (pullT - S.camPull) * (1 - Math.exp(-dt * (pullT < S.camPull ? 26 : 7))); // 막히면 빨리 당기고, 풀리면 천천히 복귀
   const camDist = camDist0 * S.camPull;
   const camPos = head.clone().addScaledVector(camDir, camDist);
   camPos.y = Math.max(camPos.y, groundHeight(camPos) + 1.5);
+  { const cr = Math.hypot(camPos.x, camPos.z), wt = wallTopY();   // .113 마지막 안전장치: 벽 높이 아래에서 벽 안쪽 면을 넘지 않게
+    if (cr > WALL_IN - 1 && camPos.y < wt + 1.5 && !wallGapAt(camPos)) { const k = (WALL_IN - 1) / cr; camPos.x *= k; camPos.z *= k; } }
   if (camera.position.distanceTo(camPos) > 42) camera.position.copy(camPos);
   else camera.position.lerp(camPos, 1 - Math.exp(-dt * 14)); // 가볍고 부드럽게
   if (S.shake > 0) {
@@ -4017,7 +4027,7 @@ function coopChip() {
 }
 function ensurePartner() {
   if (partner) return partner;
-  partner = REAL ? buildPlayerReal() : buildPlayer();
+  partner = SOLDIER ? buildPlayerReal() : buildPlayer();
   partner.root.traverse((o) => { if (o.material && o.material.color && (o.material.color.getHex() === 0x476b4f || o.material.color.getHex() === 0x4f4b3e)) { o.material = o.material.clone(); o.material.color.setHex(0x6b4a7a); } });
   partner.cape.material = partner.cape.material.clone(); partner.cape.material.color.setHex(0x7a2f4a);
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
