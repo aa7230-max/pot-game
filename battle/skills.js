@@ -130,11 +130,11 @@ export const APT_DROP = {
   dmg: 88, splash: 10.5, bld: 3.0, cd: 8, ki: 25, speed: 0, size: 2.4, col: 0xff6a2a, glow: 0xe84a1a, range: 64,
   desc: '하늘에서 거대한 아파트가 떨어져 통째로 부숴져요 (9번)',
 };
-/* 🌊 10번 차원 파도 — 차원에서 파도를 불러내 물 회오리로 날려버려요 */
+/* 🌊 10번 성벽 쓰나미 — 성벽 높이 물벽이 솟아올라 휩쓸고 지나가요 */
 export const TIDAL = {
-  key: 'tidal', kr: '차원 파도', krShort: '파도', em: '🌊', kind: 'tidal',
+  key: 'tidal', kr: '성벽 쓰나미', krShort: '쓰나미', em: '🌊', kind: 'tidal',
   dmg: 74, splash: 11, bld: 2.4, cd: 8, ki: 25, speed: 0, size: 2.4, col: 0x9fe8ff, glow: 0x1a9fff, range: 64,
-  desc: '차원 균열에서 거대한 파도가 쏟아져 물 회오리로 날려버려요 (10번)',
+  desc: '성벽 높이 쓰나미가 솟아올라 앞을 휩쓸고 지나가요 (10번)',
 };
 /* 💀 영역전개 — 조건부 최종필살기(번호 없음). 기 칸 4개 다(기 100, 4칸 다) 모으면 버튼이 뜨고,
    버튼 클릭 또는 '영역전개' 음성으로 발동. 하늘이 조각나고 거대 해골이 이빨로 물어 으깨요. */
@@ -182,7 +182,7 @@ export const TEN_SKILLS = [
   { n:7, key:'sinkhole', kr:'싱크홀', em:'🕳️', cd:6, desc:'바닥·하늘 포털로 3회 낙하 루프' },
   { n:8, key:'bigslash', kr:'베기', em:'🗡️', cd:5, desc:'건물을 4조각으로 베고 적은 멀리 날아가요' },
   { n:9, key:'aptdrop', kr:'아파트 낙하', em:'🏢', cd:8, desc:'하늘에서 거대한 아파트가 떨어져 부숴져요' },
-  { n:10, key:'tidal', kr:'차원 파도', em:'🌊', cd:8, desc:'차원 파도가 물 회오리로 날려버려요' },
+  { n:10, key:'tidal', kr:'성벽 쓰나미', em:'🌊', cd:8, desc:'성벽 높이 쓰나미가 휩쓸고 지나가요' },
   { n:11, key:'runebeam', kr:'에너지파', em:'🌟', cd:7, desc:'양손을 모아 차징한 뒤 굵은 에너지 빔을 쏴요 — 반동이 크고 빔끼리 부딪히면 상쇄돼요' },
   { n:12, key:'firewave', kr:'화염 파도', em:'🔥', cd:7, desc:'화염 물결이 쓸고 지나가요' },
   { n:13, key:'terra', kr:'지형 가르기', em:'🌍', cd:8, desc:'땅이 여러 겹으로 갈라져 무너져요' },

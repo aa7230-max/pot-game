@@ -24,7 +24,7 @@ export const VOICE_ALIASES = {
   domain: ['영역전개', '영역 전개', '영역전게', '영역 전개해', '영역전개해', '영역전개합니다', '영역전개한다', '영역전개할게', '영력전개', '영억전개', '영역천개', '영역전개다', '영역'],
   slow: ['슬로우', '슬로', '실로우', '슬로모션', '느리게'],
   aptdrop: ['아파트 낙하', '아파트 떨어져', '아파트'],
-  tidal: ['차원 파도', '물 회오리', '파도'],
+  tidal: ['성벽 쓰나미', '쓰나미', '해일', '차원 파도', '파도'],
   runebeam: ['에너지파', '에너지 파', '에너지빔', '에너지 빔', '파동포', '기공파', '룬 빔', '룬빔'],
   firewave: ['화염 파도', '불 파도', '화염 물결'],
   terra: ['지형 가르기', '땅 가르기', '지형', '홍해'],
@@ -33,7 +33,7 @@ export const VOICE_ALIASES = {
   dive: ['급강하', '내려가', '하강', '떨어져'],
   land: ['착륙해', '착륙'], 
 };
-export const VOICE_LABEL = { zoltraak:'⚡ 졸트라크', barrier:'결계', fire:'1번 불꽃', frost:'2번 얼음', meteor:'3번 운석', blackhole:'4번 블랙홀', voidgrip:'5번 움켜쥠', kon:'6번 콘', sinkhole:'7번 싱크홀', bigslash:'8번 베기', aptdrop:'9번 아파트 낙하', tidal:'10번 차원 파도', runebeam:'11번 에너지파', firewave:'12번 화염 파도', terra:'13번 지형 가르기', shadow:'18번 그림자 이동', domain:'영역전개', dash:'대쉬', slow:'슬로우', rise:'상승', dive:'급강하', land:'착륙' };
+export const VOICE_LABEL = { zoltraak:'⚡ 졸트라크', barrier:'결계', fire:'1번 불꽃', frost:'2번 얼음', meteor:'3번 운석', blackhole:'4번 블랙홀', voidgrip:'5번 움켜쥠', kon:'6번 콘', sinkhole:'7번 싱크홀', bigslash:'8번 베기', aptdrop:'9번 아파트 낙하', tidal:'10번 성벽 쓰나미', runebeam:'11번 에너지파', firewave:'12번 화염 파도', terra:'13번 지형 가르기', shadow:'18번 그림자 이동', domain:'영역전개', dash:'대쉬', slow:'슬로우', rise:'상승', dive:'급강하', land:'착륙' };
 const norm = (s) => {
   let t = String(s || '').normalize('NFKC').replace(/[\s.,!?~·…"'“”‘’()[\]]/g, '').toLowerCase();
   t = t.replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 65248));

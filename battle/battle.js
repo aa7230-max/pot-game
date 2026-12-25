@@ -6,25 +6,25 @@
      매 프레임 시작에 처리돼서, 손 인식이 느려도 이동(조이스틱·키)은 절대 멈추지 않아요.
    · 이동은 실제 경과 시간으로 서브스텝 처리 → 손 추적 부하와 분리된 독립 루프. */
 
-import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.23.115';
-import { createVoice } from './voice.js?v=2026.12.23.115';
-import { createVfx } from './vfx.js?v=2026.12.23.115';
-import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.23.115';
-import { createHands } from './gesture.js?v=2026.12.23.115';
-import { Sfx } from './audio.js?v=2026.12.23.115';
-import { createCompass } from './radar.js?v=2026.12.23.115';
-import { createAtmos } from './atmos.js?v=2026.12.23.115';
-import { createWeaveHands } from './weave.js?v=2026.12.23.115';
-import { createNoTouch } from './notouch.js?v=2026.12.23.115';
-import { createLineHero, charStyle } from './linechar.js?v=2026.12.23.115';
-import { createLineFoe } from './linefoe.js?v=2026.12.23.115';
-import { TAU, clamp, lerp, el } from './util.js?v=2026.12.23.115';
-import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.23.115';   // ✏️ 라인 적(귀 없는 오리지널 상대)
-import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.23.115';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
-import { createSky, SKY_MAX } from './sky.js?v=2026.12.23.115';   // 🪐 광활 하늘·행성·지면 곡률
-import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.23.115';
-import { createRockGiant } from './rockgiant.js?v=2026.12.23.115';
-import { createAstragon } from './astragon.js?v=2026.12.23.115'; // 🐉 아스트라곤 소환수 (1대1) // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
+import { skillsFor, chargeScale, isChargeKey, SHIELD, CLASS_LABEL, CLASS_EM, VOID_GRIP, KON_ULT, SINKHOLE, BIG_SLASH, APT_DROP, TIDAL, DOMAIN_ULT, BARRIER, TEN_SKILLS, TEN_BY_KEY, SKILL_BY_KEY, SHADOW, storyUnlocked, skillCallLabel, skillNameLabel } from './skills.js?v=2026.12.25.116';
+import { createVoice } from './voice.js?v=2026.12.25.116';
+import { createVfx } from './vfx.js?v=2026.12.25.116';
+import { buildArena, WALK_RX, WALK_RZ, FIELD_Z } from './arena.js?v=2026.12.25.116';
+import { createHands } from './gesture.js?v=2026.12.25.116';
+import { Sfx } from './audio.js?v=2026.12.25.116';
+import { createCompass } from './radar.js?v=2026.12.25.116';
+import { createAtmos } from './atmos.js?v=2026.12.25.116';
+import { createWeaveHands } from './weave.js?v=2026.12.25.116';
+import { createNoTouch } from './notouch.js?v=2026.12.25.116';
+import { createLineHero, charStyle } from './linechar.js?v=2026.12.25.116';
+import { createLineFoe } from './linefoe.js?v=2026.12.25.116';
+import { TAU, clamp, lerp, el } from './util.js?v=2026.12.25.116';
+import { record as polishRecord, setPolishToast, shakeScale, pop as polishPop } from './polish.js?v=2026.12.25.116';   // ✏️ 라인 적(귀 없는 오리지널 상대)
+import { impactFrame, speedLinesFx, startImpact } from './impact.js?v=2026.12.25.116';   // ⚡ 임팩트 프레임·속도선 전 모드 공통
+import { createSky, SKY_MAX } from './sky.js?v=2026.12.25.116';   // 🪐 광활 하늘·행성·지면 곡률
+import { createDemon, isDemonStage, DEMON_STAGES } from './demon.js?v=2026.12.25.116';
+import { createRockGiant } from './rockgiant.js?v=2026.12.25.116';
+import { createAstragon } from './astragon.js?v=2026.12.25.116'; // 🐉 아스트라곤 소환수 (1대1) // 🪨 기술연습 암석 거인 더미 (.96에서 빠진 것 복원)   // 🕳️ 검정 구멍 마왕 실루엣
 
 const THREE = window.THREE;
 /* 🖐️ 왼쪽 미니 손 기술 가이드 — battle/gesture.js 가 실제로 판정하는 손동작 그대로, 손 이모지 + 한 줄 설명 */
@@ -831,7 +831,7 @@ function ensureDom() {
         <button id="mb-void" title="공허의 움켜쥠 (5키 · 음성 “움켜쥐어”)">🌑 5 움켜쥠</button>
         <button id="mb-kon" title="콘 — 차원 여우 궁극기 (6키 · 음성 “콘”)">🦊 6 콘</button>
         <button id="mb-sink" title="싱크홀 (7키 · 음성 “싱크홀”)">🕳️ 7 싱크홀</button>
-        <button id="mb-slash" title="베기 — 건물 4조각 (8번)">🗡️ 8 베기</button><button id="mb-apt" title="아파트 낙하 (9번)">🏢 9 아파트</button><button id="mb-tidal" title="차원 파도 (10번)">🌊 10 파도</button><button id="mb-rune" title="룬 빔 (11번)">🔮 11 룬 빔</button><button id="mb-firewave" title="화염 파도 (12번)">🔥 12 화염 파도</button><button id="mb-terra" title="지형 가르기 (13번)">🌍 13 지형</button><button id="mb-shadow" title="그림자 이동 (18번 · 스토리 1장 해금, 연습 미리보기)">🌑 18 그림자</button>
+        <button id="mb-slash" title="베기 — 건물 4조각 (8번)">🗡️ 8 베기</button><button id="mb-apt" title="아파트 낙하 (9번)">🏢 9 아파트</button><button id="mb-tidal" title="성벽 쓰나미 (10번)">🌊 10 쓰나미</button><button id="mb-rune" title="룬 빔 (11번)">🔮 11 룬 빔</button><button id="mb-firewave" title="화염 파도 (12번)">🔥 12 화염 파도</button><button id="mb-terra" title="지형 가르기 (13번)">🌍 13 지형</button><button id="mb-shadow" title="그림자 이동 (18번 · 스토리 1장 해금, 연습 미리보기)">🌑 18 그림자</button>
       </div>
       <div class="prow">
         <button id="mb-p1" title="1번 불꽃 (빨강)">🔥 1 불꽃</button><button id="mb-p2" title="2번 얼음">❄️ 2 얼음</button><button id="mb-p3" title="3번 운석">☄️ 3 운석</button><button id="mb-p4" title="4번 블랙홀">🌀 4 블랙홀</button>
@@ -2548,13 +2548,13 @@ function castAptDrop(from = 'button') {
 function castTidal(from = 'button') {
   if (!B.ready || B.over || !B.player.alive) return false;
   const now = performance.now();
-  if (!B.practice && (B.tenCdUntil.tidal || 0) > now) { toast(`🌊 차원 파도 · ${Math.ceil((B.tenCdUntil.tidal - now) / 1000)}초 뒤`, 900); return false; }
-  if (!B.practice && !canPaySkillKi(TIDAL.ki)) { toast(`⚡ 기가 모자라요 · 차원 파도는 ${TIDAL.ki} 필요`, 1100); kiWarn(); return false; }
+  if (!B.practice && (B.tenCdUntil.tidal || 0) > now) { toast(`🌊 성벽 쓰나미 · ${Math.ceil((B.tenCdUntil.tidal - now) / 1000)}초 뒤`, 900); return false; }
+  if (!B.practice && !canPaySkillKi(TIDAL.ki)) { toast(`⚡ 기가 모자라요 · 성벽 쓰나미는 ${TIDAL.ki} 필요`, 1100); kiWarn(); return false; }
   const t = currentTarget(); if (!t) { toast('🌊 쓸어버릴 대상이 없어요', 900); return false; }
   if (!B.practice) paySkillKi(TIDAL.ki); recoilToTarget(1.15);
   B.tenCdUntil.tidal = B.practice ? 0 : now + TIDAL.cd * 1000;
   const c = t.kind === 'building' ? V(t.b.x, Math.min(t.b.top*0.5,4), t.b.z) : t.pos.clone(); // v74 상대 고도
-  toast('🌊 10번 차원 파도!', 1300); Sfx.skill && Sfx.skill('portal'); buzz(HAPTIC.heavy); shake(0.8);
+  toast('🌊 10번 성벽 쓰나미!', 1300); Sfx.skill && Sfx.skill('portal'); buzz(HAPTIC.heavy); shake(0.8);
   B.vfx.tidalWave(c, clamp(TIDAL.splash * 0.85, 6.5, 9.5), { onHit: (stage) => { blastAt(c, TIDAL, stage === 1 ? 0.75 : 0.55); B.arena.pull(c.x, 0.4, c.z, TIDAL.splash, 1.2, 0.3); } });
   paintPractice(); return true;
 }
