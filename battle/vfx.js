@@ -8,8 +8,8 @@
      품질(quality) 0=폰 경량 / 1=보통 — 입자 수·동적 조명을 줄여요. 동시에 켜지는 점광원은 최대 3개.
    three는 팜월드가 이미 불러 둔 전역 THREE(r128)를 써요. */
 
-import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.23.115';
-import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.23.115';
+import { paletteTone, FX_PALETTE, skinForSkill } from './harmony.js?v=2026.12.25.116';
+import { TAU, clamp, rand as rnd } from './util.js?v=2026.12.25.116';
 
 let glowTex = null;
 function getGlow(THREE) {
@@ -2379,42 +2379,44 @@ export function createVfx(THREE, scene, opts = {}) {
     return false;
   }
 
-  /* 🌊 10번 차원 파도 — 균열에서 파도가 쏟아져 물 회오리로 날려버려요 */
+  /* 🌊 10번 성벽 쓰나미 — 성벽 높이 물벽이 솟아올라 앞을 휩쓸고 지나가요 (원리만 재해석, 절차적 도형만) */
   let tidalLive = null;
   function tidalWave(pos, R = 9, o = {}) {
     if (tidalLive) tidalLive.t = tidalLive.dur;
     const g = new THREE.Group(); g.position.copy(pos).setY(0);
     const mats = [];
-    const bas = (c, op = 0.8) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); mats.push(m); return m; };
-    const portal = new THREE.Group(); portal.position.set(0, R * 1.15, -R * 0.9); g.add(portal);
-    const crack = new THREE.Mesh(G.circle, bas(0x06283a, 0.95)); crack.material.blending = THREE.NormalBlending;
-    crack.scale.set(R * 1.1, R * 0.75, 1); portal.add(crack);
-    const prim = new THREE.Mesh(G.torusA, bas(0x2ac8ff, 0.95)); prim.scale.set(R * 0.9, R * 0.62, R * 0.9); portal.add(prim);
-    const wave = new THREE.Group(); g.add(wave);
-    const sheets = [];
-    for (let i = 0; i < (Q ? 7 : 5); i++) {
-      const sh = new THREE.Mesh(G.crescent, bas(i % 2 ? 0x7fe0ff : 0x1a9fff, 0.55));
-      sh.position.set(0, R * 0.28, -R * 0.7 + i * R * 0.24);
-      sh.scale.setScalar(R * (0.62 + i * 0.05)); sh.rotation.z = 0.4;
-      wave.add(sh); sheets.push(sh);
+    const bas = (c, op = 0.8, add = true) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }); mats.push(m); return m; };
+    const W = R * 4.1, H = R * 3.15;   // 너비·높이: 연습 성벽을 넘는 물벽
+    const wall = new THREE.Group(); wall.position.z = -R * 1.55; g.add(wall);
+    const back = new THREE.Mesh(G.box, bas(0x075e8c, 0.8, false)); back.scale.set(W, H, R * 0.34); back.position.y = H / 2; wall.add(back);
+    const front = new THREE.Mesh(G.box, bas(0x1593d6, 0.52, false)); front.scale.set(W * 0.98, H * 0.94, R * 0.16); front.position.set(0, H * 0.47, R * 0.24); wall.add(front);
+    const streaks = [];
+    for (let i = 0; i < (Q ? 12 : 8); i++) {   // 물벽을 타고 흐르는 세로 물줄기
+      const st = new THREE.Mesh(G.box, bas(i % 2 ? 0xbff2ff : 0x2ac8ff, 0.5));
+      st.scale.set(R * 0.07, H * (0.55 + (i % 4) * 0.11), R * 0.05);
+      st.position.set(-W / 2 + W * (i + 0.5) / (Q ? 12 : 8), H * 0.42, R * 0.36);
+      wall.add(st); streaks.push(st);
     }
-    const vortex = new THREE.Group(); vortex.position.set(0, 0, R * 0.25); g.add(vortex);
-    const rings = [];
-    for (let i = 0; i < 6; i++) {
-      const r2 = new THREE.Mesh(G.torusB, bas(i % 2 ? 0xbff2ff : 0x2ac8ff, 0.8));
-      r2.rotation.x = Math.PI / 2; r2.position.y = 0.4 + i * R * 0.3;
-      r2.scale.setScalar(R * (0.55 - i * 0.055));
-      vortex.add(r2); rings.push(r2);
+    const crest = new THREE.Group(); crest.position.set(0, H, R * 0.18); wall.add(crest);
+    const lip = new THREE.Mesh(G.cyl, bas(0xe8fbff, 0.85)); lip.rotation.z = Math.PI / 2; lip.scale.set(R * 0.34, W, R * 0.34); crest.add(lip);
+    const foamBalls = [];
+    const NB = Q ? 15 : 10;
+    for (let i = 0; i < NB; i++) {   // 마루에서 말려 떨어지는 흰 거품 덩이
+      const b = new THREE.Mesh(G.sphere, bas(i % 3 ? 0xe8fbff : 0x9fe8ff, 0.9));
+      const bx = -W / 2 + W * i / (NB - 1);
+      b.position.set(bx, Math.sin(i * 1.7) * R * 0.14, R * 0.3);
+      b.scale.setScalar(R * (0.2 + (i % 4) * 0.055)); b.userData = { bx, ph: i * 0.9 };
+      crest.add(b); foamBalls.push(b);
     }
     const foam = new THREE.Mesh(G.disk, bas(0xe8fbff, 0.5)); foam.rotation.x = -Math.PI / 2; foam.position.y = 0.12; foam.scale.setScalar(R * 0.2); g.add(foam);
-    const ripples = [];   // 🌊 바닥 물결 링이 왜곡되듯 퍼져나가요
+    const ripples = [];
     for (let i = 0; i < 4; i++) {
       const rp = new THREE.Mesh(G.thinRing, bas(i % 2 ? 0xbff2ff : 0x2ac8ff, 0.6));
       rp.rotation.x = -Math.PI / 2; rp.position.y = 0.1 + i * 0.02; rp.userData = { ph: i / 4 };
       g.add(rp); ripples.push(rp);
     }
     scene.add(g);
-    const e = { kind: 'tidal', m: g, mats, portal, prim, wave, sheets, vortex, rings, foam, ripples, t: 0, dur: 3.0, R, pos: pos.clone(), stage: 0, onHit: o.onHit || null };
+    const e = { kind: 'tidal', m: g, mats, wall, back, front, streaks, crest, lip, foamBalls, foam, ripples, t: 0, dur: 3.1, R, W, H, pos: pos.clone(), stage: 0, onHit: o.onHit || null };
     fx.push(e); tidalLive = e;
     flashLight(pos.clone().add(new THREE.Vector3(0, R, 0)), 0x2ac8ff, 10, 42, 1.4);
     return e;
@@ -2422,32 +2424,41 @@ export function createVfx(THREE, scene, opts = {}) {
   function stepTidal(e, dt) {
     const t = e.t, R = e.R;
     const ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-    const open = ease(t / 0.6) * (1 - ease((t - 2.4) / 0.55));
-    e.portal.scale.setScalar(Math.max(0.01, open * 1.5)); e.portal.rotation.z += dt * 0.9; e.prim.rotation.z -= dt * 2;
-    const surge = ease((t - 0.45) / 0.8), drain = ease((t - 2.35) / 0.6);
-    e.wave.position.z = surge * R * 0.85; e.wave.position.y = Math.sin(Math.min(1, surge) * Math.PI) * R * 0.32 * (1 - drain);
-    e.sheets.forEach((sh, i) => { sh.rotation.z = 0.4 + t * (1.4 + i * 0.18); sh.material.opacity = 0.55 * surge * (1 - drain); sh.scale.setScalar(R * (0.62 + i * 0.05) * (0.5 + surge * 0.7)); });
-    const spin = ease((t - 0.9) / 0.6) * (1 - drain);
-    e.vortex.rotation.y += dt * (3 + spin * 9);
-    e.vortex.scale.setScalar(Math.max(0.01, spin * 1.35));
-    e.rings.forEach((r2, i) => { r2.rotation.z += dt * (2 + i); r2.material.opacity = 0.8 * spin; });
-    e.foam.scale.setScalar(R * (0.2 + surge * 1.15)); e.foam.material.opacity = 0.5 * surge * (1 - drain);
+    const rise = ease(t / 0.7);                       // 솟아오르기
+    const sweep = ease((t - 0.65) / 1.55);            // 앞으로 휩쓸기
+    const fall = ease((t - 2.35) / 0.7);              // 무너지며 가라앉기
+    e.wall.position.z = -R * 1.55 + sweep * R * 3.3;
+    e.wall.scale.y = Math.max(0.02, rise * (1 - fall * 0.92));
+    e.wall.rotation.x = sweep * 0.16 + fall * 0.35;   // 앞으로 기울며 덮쳐요
+    e.crest.position.z = R * (0.18 + sweep * 0.55);   // 마루가 앞으로 말려요
+    e.crest.rotation.x = sweep * 1.5;
+    e.foamBalls.forEach((b, i) => {
+      b.position.y = Math.sin(t * 5 + b.userData.ph) * R * 0.13 - fall * R * 0.5;
+      b.material.opacity = 0.9 * rise * (1 - fall);
+    });
+    e.back.material.opacity = 0.8 * rise * (1 - fall * 0.85);
+    e.front.material.opacity = 0.52 * rise * (1 - fall * 0.85);
+    e.lip.material.opacity = 0.85 * rise * (1 - fall);
+    e.streaks.forEach((st, i) => { st.position.y = e.H * (0.42 - ((t * 0.55 + i * 0.13) % 0.5)); st.material.opacity = 0.5 * rise * (1 - fall); });
+    e.foam.position.z = e.wall.position.z + R * 0.5;
+    e.foam.scale.set(R * (0.6 + sweep * 1.7), R * (0.35 + sweep * 0.9), 1);
+    e.foam.material.opacity = 0.5 * rise * (1 - fall);
     for (const rp of (e.ripples || [])) {
       const k = ((t * 0.55 + rp.userData.ph) % 1);
-      rp.scale.set(R * (0.4 + k * 1.9), R * (0.3 + k * 1.45), 1);   // 타원으로 일그러진 물결
-      rp.material.opacity = 0.6 * (1 - k) * surge * (1 - drain);
+      rp.scale.set(R * (0.4 + k * 2.1), R * (0.3 + k * 1.6), 1);
+      rp.material.opacity = 0.6 * (1 - k) * rise * (1 - fall);
       rp.rotation.z = t * 0.35 + rp.userData.ph * 2;
     }
-    if (Q && surge > 0.2 && drain < 0.6 && Math.random() < dt * 55)
-      spark(e.pos.clone().add(new THREE.Vector3(rnd(-R, R) * 0.8, rnd(0.2, R * 0.7), rnd(-R, R) * 0.7)), Math.random() < 0.5 ? 0xbff2ff : 0x2ac8ff, { vx: rnd(-5, 5), vy: rnd(2, 8), vz: rnd(2, 9), g: 7, life: rnd(0.4, 0.9), s: rnd(0.16, 0.4), bounce: false });
-    if (t >= 1.25 && e.stage < 1) {
+    if (Q && rise > 0.3 && fall < 0.6 && Math.random() < dt * 60)
+      spark(e.pos.clone().add(new THREE.Vector3(rnd(-e.W, e.W) * 0.5, rnd(R * 0.4, e.H), e.wall.position.z + rnd(0, R * 0.6))), Math.random() < 0.5 ? 0xe8fbff : 0x2ac8ff, { vx: rnd(-4, 4), vy: rnd(1, 6), vz: rnd(4, 11), g: 7, life: rnd(0.4, 0.9), s: rnd(0.16, 0.42), bounce: false });
+    if (t >= 1.35 && e.stage < 1) {   // 물벽이 대상을 덮치는 순간
       e.stage = 1;
-      ring(e.pos.clone().setY(0.15), 0x2ac8ff, R * 2.2, 0.9);
-      burst(e.pos.clone().setY(1.4), 0x9fe8ff, 40, 2.8);
+      ring(e.pos.clone().setY(0.15), 0x2ac8ff, R * 2.4, 0.9);
+      burst(e.pos.clone().setY(1.6), 0x9fe8ff, 44, 3.0);
       if (e.onHit) e.onHit(1);
-      onShake(2.0);
+      onShake(2.2);
     }
-    if (t >= 2.0 && e.stage < 2) { e.stage = 2; if (e.onHit) e.onHit(2); onShake(1.4); }
+    if (t >= 2.05 && e.stage < 2) { e.stage = 2; if (e.onHit) e.onHit(2); onShake(1.5); }
     if (t >= e.dur) { scene.remove(e.m); e.mats.forEach((m) => m.dispose()); if (tidalLive === e) tidalLive = null; return true; }
     return false;
   }

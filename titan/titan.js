@@ -1,21 +1,21 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.23.115';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.23.115';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.23.115';
-import { createVfx } from '../battle/vfx.js?v=2026.12.23.115';
-import { Sfx } from '../battle/audio.js?v=2026.12.23.115';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.23.115';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.23.115';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.23.115';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.23.115';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.23.115';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.23.115';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.23.115'; // 🐉 마지막 스테이지 아스트라곤 4마리
-import { createCoop } from './coop.js?v=2026.12.23.115'; // .111 친구와 온라인 협동
-import { STORY, playScene, sceneActive } from './story.js?v=2026.12.23.115'; // .111 스토리 장면
-import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.23.115'; // .110 실사풍
+import { createHands } from '../battle/gesture.js?v=2026.12.25.116';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.25.116';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.25.116';
+import { createVfx } from '../battle/vfx.js?v=2026.12.25.116';
+import { Sfx } from '../battle/audio.js?v=2026.12.25.116';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.25.116';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.25.116';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.25.116';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.25.116';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.25.116';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.25.116';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.25.116'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createCoop } from './coop.js?v=2026.12.25.116'; // .111 친구와 온라인 협동
+import { STORY, playScene, sceneActive } from './story.js?v=2026.12.25.116'; // .111 스토리 장면
+import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.25.116'; // .110 실사풍
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -2651,7 +2651,7 @@ function castSkill(n, chargeLv = null, aimPoint = null, aimInfo = null) { if(n==
     beamFx(from, point.clone(), col, .34 + .46 * cl); burst(point.clone(), col, 16, 7, .55, 1.4); vfx.aptDrop(ground.clone(), R, { onHit: () => hit(point.clone()) });
   } else if (sk.key === 'tidal') {
     Sfx.skill && Sfx.skill('portal');
-    beamFx(from, point.clone(), col, .34 + .46 * cl); burst(point.clone(), col, 16, 7, .55, 1.4); vfx.tidalWave(ground.clone(), R, { onHit: (stage) => { if (stage === 1) hit(point.clone()); else damageBuildings(point, R + 4, .5, '차원 파도'); } });
+    beamFx(from, point.clone(), col, .34 + .46 * cl); burst(point.clone(), col, 16, 7, .55, 1.4); vfx.tidalWave(ground.clone(), R, { onHit: (stage) => { if (stage === 1) hit(point.clone()); else damageBuildings(point, R + 4, .5, '성벽 쓰나미'); } });
   } else if (sk.key === 'runebeam') {
     // 🌟 에너지파(거인): 양손 차징 뒤 굵은 빔 + 반동
     Sfx.skill && Sfx.skill('portal'); toast('🌟 에너지파 차징… 양손을 모아요!', 900);

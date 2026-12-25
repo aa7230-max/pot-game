@@ -389,7 +389,7 @@ function setTrack(name) {   // 'field'(준 곡 sky) | 'battle'(준 곡 battle) |
   clearTimeout(MUS.swap);
   if (!name) { if (MUS.el) MUS.el.pause(); return; }
   MUS.swap = setTimeout(() => {
-    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.23.115' : './battle/bgm-sky.js?v=2026.12.23.115').then((m) => {
+    import(name === 'battle' ? './battle/bgm-battle.js?v=2026.12.25.116' : './battle/bgm-sky.js?v=2026.12.25.116').then((m) => {
       if (MUS.cur !== name) return;
       const bin = atob(m.BGM);
       const bytes = new Uint8Array(bin.length);
@@ -2907,7 +2907,7 @@ function renderAdvSkills() {
   mkAdv('🐌','슬로우','슬로우 (T키 · 음성 “슬로우”) — 큰 공격을 스킬로 부수기',()=>toggleAdvSlow(),'advSlowBtn');
   mkAdv('🛡️','결계','결계 (음성 “결계”)',()=>castAdvTen('barrier'));
   mkAdv('🏢','9 아파트','9번 아파트 낙하',()=>castAdvTen('aptdrop'));
-  mkAdv('🌊','10 파도','10번 차원 파도',()=>castAdvTen('tidal'));
+  mkAdv('🌊','10 쓰나미','10번 성벽 쓰나미',()=>castAdvTen('tidal'));
   mkAdv('🌟','11 에너지파','11번 에너지파 — 양손 차징 후 굵은 빔',()=>castAdvTen('runebeam'));
   mkAdv('🔥','12 화염파도','12번 화염 파도',()=>castAdvTen('firewave'));
   mkAdv('⛰️','13 지형','13번 지형 가르기',()=>castAdvTen('terra'));
@@ -3497,10 +3497,10 @@ function castAdvAptDrop() {
 function castAdvTidal() {
   if (!G || !running || window.__MB_ON) return false;
   const now = performance.now();
-  if ((advTenCd.tidal || 0) > now) { toast(`🌊 차원 파도 · ${Math.ceil((advTenCd.tidal - now) / 1000)}초 뒤`); return false; }
+  if ((advTenCd.tidal || 0) > now) { toast(`🌊 성벽 쓰나미 · ${Math.ceil((advTenCd.tidal - now) / 1000)}초 뒤`); return false; }
   advTenCd.tidal = now + 8000;
   const tp = advTargetPoint({ range: 26 }, 0);
-  toast('🌊 10번 차원 파도!'); sfx('hole'); vib('ult');
+  toast('🌊 10번 성벽 쓰나미!'); sfx('hole'); vib('ult');
   const grp = new THREE.Group(); grp.position.set(tp.x, 0, tp.z); scene.add(grp);
   const rings = [];
   for (let i = 0; i < 6; i++) {
@@ -3816,7 +3816,7 @@ function castAdvTen(key) { if(key==='shadow' && !((JSON.parse(localStorage.getIt
 async function toggleAdvVoice() {
   if (!advVoice) {
     try {
-      const mod = await import('./battle/voice.js?v=2026.12.23.115');
+      const mod = await import('./battle/voice.js?v=2026.12.25.116');
       advVoice = mod.createVoice({
         allowedKeys: () => [...new Set([...advSkills().map(s => s.key), ...ADV_TEN, 'barrier', 'domain', 'dash', 'slow'])],
         onSkill: (key, text) => {
@@ -4060,8 +4060,8 @@ async function toggleAdvHands() {
   advHandBusy = true;
   try {
     if (!advHands) {
-      const mod = await import('./battle/gesture.js?v=2026.12.23.115');
-      const ntMod = await import('./battle/notouch.js?v=2026.12.23.115');
+      const mod = await import('./battle/gesture.js?v=2026.12.25.116');
+      const ntMod = await import('./battle/notouch.js?v=2026.12.25.116');
       advNoTouch = ntMod.createNoTouch({
         onMove: m => { advNoTouchMove = m; },
         onShape: shape => advIntents.push({ k:'ntShape', shape }),
@@ -6005,7 +6005,7 @@ window.addEventListener('pageshow', farmResume);
 })().catch(e => showErr('BOOT: ' + (e.stack || e.message)));
 
 /* ================= 설정 · 업데이트 확인 ================= */
-const APP_VERSION = '2026.12.23.115';
+const APP_VERSION = '2026.12.25.116';
 const UPDATE_URL = 'https://aa7230-max.github.io/pot-game/version.json';
 const APK_URL = 'https://aa7230-max.github.io/pot-game/download/pot-game.apk';
 let updBusy = false;   // 확인 중에 다시 눌러도 요청이 겹치지 않게 해요
