@@ -1,21 +1,21 @@
 /* 팟 게임 · 거인 진격 (스토리 스테이지)
    마을을 지키면 성벽을 넘어 바깥 마을로 진격해 새로운 벽을 지킵니다. 오리지널 세계관·이름만 사용.
    원본 캐릭터/이미지/에셋은 쓰지 않고 절차적 도형으로만 만들었어요. */
-import { createHands } from '../battle/gesture.js?v=2026.12.25.116';
-import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.25.116';
-import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.25.116';
-import { createVfx } from '../battle/vfx.js?v=2026.12.25.116';
-import { Sfx } from '../battle/audio.js?v=2026.12.25.116';
-import { createWeaveHands } from '../battle/weave.js?v=2026.12.25.116';
-import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.25.116';
-import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.25.116';
-import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.25.116';
-import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.25.116';
-import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.25.116';
-import { createAstragon } from '../battle/astragon.js?v=2026.12.25.116'; // 🐉 마지막 스테이지 아스트라곤 4마리
-import { createCoop } from './coop.js?v=2026.12.25.116'; // .111 친구와 온라인 협동
-import { STORY, playScene, sceneActive } from './story.js?v=2026.12.25.116'; // .111 스토리 장면
-import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.25.116'; // .110 실사풍
+import { createHands } from '../battle/gesture.js?v=2026.12.29.117';
+import { parseVoiceCandidates, VOICE_LABEL } from '../battle/voice.js?v=2026.12.29.117';
+import { TEN_SKILLS, SKILL_BY_KEY, DOMAIN_ULT, chargeScale, isChargeKey, skillCallLabel, skillNameLabel } from '../battle/skills.js?v=2026.12.29.117';
+import { createVfx } from '../battle/vfx.js?v=2026.12.29.117';
+import { Sfx } from '../battle/audio.js?v=2026.12.29.117';
+import { createWeaveHands } from '../battle/weave.js?v=2026.12.29.117';
+import { createLineHero, charStyle } from '../battle/linechar.js?v=2026.12.29.117';
+import { inkTone, blendHex, mergedBoxEdges } from '../battle/harmony.js?v=2026.12.29.117';
+import { startPolish, record as polishRecord, setPolishToast, shakeScale } from '../battle/polish.js?v=2026.12.29.117';
+import { impactFrame, speedLinesFx, startImpact } from '../battle/impact.js?v=2026.12.29.117';
+import { clamp, rand, el as $ } from '../battle/util.js?v=2026.12.29.117';
+import { createAstragon } from '../battle/astragon.js?v=2026.12.29.117'; // 🐉 마지막 스테이지 아스트라곤 4마리
+import { createCoop } from './coop.js?v=2026.12.29.117'; // .111 친구와 온라인 협동
+import { STORY, playScene, sceneActive } from './story.js?v=2026.12.29.117'; // .111 스토리 장면
+import { makeRealTextures, buildRealTitan, createSmoke, createBladeTrails, createSky, createFarCity, createSpeedStreaks, createCutMarks, createGibs, canopyGeo, mountainGeo, birdParts } from './real.js?v=2026.12.29.117'; // .110 실사풍
 startImpact();   // ⚡ 임팩트 프레임·속도선 전 모드 공통
 startPolish();
 
@@ -3955,7 +3955,7 @@ function resetGame(stageArg, opts = {}) {
     village: opts.keepVillage ?? S.villageMax, hp: opts.keepHp ?? 100, gas: 100, blade: 100,
     pos: V3(0, 2, 58), vel: V3(), wire: null, gasHeld: false, handGas: false, spawnLeft: 0, camYaw: Math.PI, camPitch: .18, camYawT: Math.PI, camPitchT: .18, camPull: 1,
     ki: 75, kiCombo: 0, domainUsed: 0, barrierUntil: 0, skillCd: {}, gatherHeld: false, gatherHand: false, cameraKick: 0, linkA: null, flyTarget: null, rail: null, slowUntil: 0, slowCdUntil: 0, lockTitan: null, wireReelUntil: 0,
-    holeAt: 0, holeWarned: false, holeKills: 0, holeSpawned: 0,
+    holeAt: 0, holeWarned: false, holeKills: 0, holeSpawned: 0, runStart: (opts.keepHp != null && S.runStart) ? S.runStart : Date.now(),
   });
   wireLine.visible = anchorMark.visible = false; railLine.visible = selectMark.visible = false; railRings.forEach((r) => { r.visible = false; });
   $('startPanel').style.display = 'none'; $('endPanel').hidden = true;
@@ -3963,13 +3963,19 @@ function resetGame(stageArg, opts = {}) {
   camera.position.set(0, 172, WORLD + 110); S.shake = 0; S.cameraKick = 0; S.last = performance.now(); // 벽 너머에서 새 마을을 보며 시작(떨림 방지 초기화)
   startWave(); updateHud(); refreshStageSelect();
 }
+function endRank(secs) { const box = $('endRank'); if (!box) return; box.hidden = false;
+  const load = () => { try { return JSON.parse(localStorage.getItem('pot_rank') || '[]'); } catch (_) { return []; } };
+  const fmt = (s) => Math.floor(s / 60) + '분 ' + String(Math.floor(s % 60)).padStart(2, '0') + '초';
+  const paint = (me) => { $('endRankList').innerHTML = load().slice(0, 5).map((r, i) => '<li' + (r === me ? ' style="color:#b8860b"' : '') + '>' + (i + 1) + '위 ' + r.n.replace(/[<>&]/g, '') + ' · ' + fmt(r.t) + '</li>').join('') || '<li>아직 기록이 없어요</li>'; };
+  $('endTime').textContent = '⏱ 걸린 시간 ' + fmt(secs); paint();
+  $('endRankBtn').onclick = () => { const n = $('endRankName').value.trim().slice(0, 12) || '이름 없음'; const me = { n, t: Math.round(secs) }; const a = load(); a.push(me); a.sort((x, y) => x.t - y.t); try { localStorage.setItem('pot_rank', JSON.stringify(a.slice(0, 20))); } catch (_) {} $('endRankName').disabled = true; $('endRankBtn').disabled = true; paint(me); }; }
 function endGame(won) {
   if (S.over) return;
   S.over = true; S.playing = false;
   $('endTitle').textContent = won ? '🏆 최종 벽을 지켰어요! 벽 밖 세상이 열렸어요!' : (S.eaten ? '👹 잡아먹혔어요…' : (S.hp <= 0 ? '쓰러졌어요…' : '💎 보석 광장 결계가 무너졌어요…'));
   $('endText').textContent = won ? `4개 마을·벽을 모두 지켰어요 · 거인·아스트라곤 ${S.totalTitans}마리 처치` : `${S.stage}스테이지 · ${STAGES[S.stage - 1].name}에서 멈췄어요 · 적 ${S.kills}/${S.totalTitans}마리 처치 — 이 스테이지부터 다시 도전할 수 있어요`;
   $('restartBtn').textContent = won ? '↻ 처음부터 다시 진격' : `↻ ${S.stage}스테이지 다시 도전`;
-  if (won) { cheer(); playScene(STORY[4].clear); } refreshStageSelect();
+  if (won) { cheer(); playScene(STORY[4].clear); endRank(Math.max(1, (Date.now() - (S.runStart || Date.now())) / 1000)); } else if ($('endRank')) $('endRank').hidden = true; refreshStageSelect();
   $('endPanel').hidden = false;
   vibrate([80, 50, 120]);
 }

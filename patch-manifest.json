@@ -1,65 +1,293 @@
 {
-  "version": "2026.12.25.116",
+  "version": "2026.12.29.117",
   "count": 57,
-  "total": 6969415,
+  "total": 6971073,
   "note": "핫패치 대상 웹 코드 파일 목록 — tools/make-patch-manifest.py 로 다시 만들어요",
   "files": [
-    {"path": "assets/cover/pot-game-cover.svg", "size": 180678, "sha256": "cf26d4111760f929ffce8406476afd58aeb1c5444f04090247e65c09cbe0d731"},
-    {"path": "assets/icons/icon.svg", "size": 100824, "sha256": "a79ca22c1a659e4e14583436e6bd3eb011ae1456ae588cee0be77c9d1c566374"},
-    {"path": "assets/icons/maskable.svg", "size": 72980, "sha256": "5e3ca1e76a2b1f2a532ca1a4386dcfa5e8f18f1bf4f10f745d0e37aa658a30da"},
-    {"path": "assets/models/antlers.js", "size": 41919, "sha256": "f77b14644819c7f99eab6c70cd0259a67793c442dc015a8615b2a368855ab9bc"},
-    {"path": "assets/models/hinyoningyo.js", "size": 30205, "sha256": "172e438d62e5cf0e704ccfdc1d7ec00bd9c0aa1b2bc3b0d5024051eb22ef3a3c"},
-    {"path": "assets/models/player.js", "size": 320790, "sha256": "58bdf64fee646232466fbe2d31021c2324e80ea159ffc4eaebd76f85c0a20824"},
-    {"path": "assets/models/village.js", "size": 515372, "sha256": "c4abe6e197d8259a15efc1d1fa068b92c69bd8e997e1100d810cfe3f9b3a2969"},
-    {"path": "battle/arena.js", "size": 92231, "sha256": "d574009faae0fc5b4b706bdb22b19d4b6553c3879f85a5ed8513d41d3d65ab02"},
-    {"path": "battle/astragon.js", "size": 15250, "sha256": "06120bc6d56c4ac80f7d884e6e3b5c50ea961a9fc0eb4240d2c2dc2978fc6ce2"},
-    {"path": "battle/atmos.js", "size": 11207, "sha256": "797b944f721f226bdbd757b63aabc22fa765598be06c06144f5f9f0ff6f557f9"},
-    {"path": "battle/audio.js", "size": 12668, "sha256": "16859bf8b28a1e1c712d79ec03fb96441213b371fa3b805fdea163f73894398d"},
-    {"path": "battle/battle.js", "size": 484645, "sha256": "54ebfc709222c5d74ae7244e0f82fa29f46f6fbdc4b50764bf09aa1f724155a4"},
-    {"path": "battle/bgm-battle.js", "size": 1199062, "sha256": "b30e5062bee7660c9d28f4514aed5612f2f7ed820824749e6e9e6ebda65f8a81"},
-    {"path": "battle/bgm-data.js", "size": 127, "sha256": "9ea426167a4e83d55c5a8d74d60467031d11c7a81271085da33824caac316568"},
-    {"path": "battle/bgm-sky.js", "size": 1194626, "sha256": "ba5b1dd5d7c630ba48c255239a76a4c294fcb24457e17d2b668e362b7cb783cf"},
-    {"path": "battle/boot.js", "size": 23497, "sha256": "90e82f1b5da87102b3d78bed061977eca277883bdff51c847e12cc3a2c710dc0"},
-    {"path": "battle/demon.js", "size": 11694, "sha256": "6f883502b3ddf6f08925f71827d7b9ecd379d7550f4d0658e62b01d3784adef8"},
-    {"path": "battle/gesture.js", "size": 62152, "sha256": "59be8daad77f3a861fe74aa6f270b30e09f605752c1fcd44f5cfcda20dbdff6b"},
-    {"path": "battle/handworker.js", "size": 9866, "sha256": "005c4340d1ebe1c8b155d886d6d4b4295ed163448f54ccd544f4cb687665c1b2"},
-    {"path": "battle/harmony.js", "size": 6703, "sha256": "2ec10b6fcd000c932426b1ece56ad3a1d2d3a69cc03803beb30ff6e24a1c8747"},
-    {"path": "battle/impact.js", "size": 7986, "sha256": "5b0d16907b84ae5523e1e75f8ee28175a6cdcac0517a3b68208a2d838f36067d"},
-    {"path": "battle/linechar.js", "size": 29170, "sha256": "fd0e801746e17e45ff17084660c7f144687942a99b0ec56b5faeff40fd89f8a9"},
-    {"path": "battle/linefoe.js", "size": 9160, "sha256": "d435527fb86712d4e5f46a08f69ca41dd885d185da32cced9084d8929364292a"},
-    {"path": "battle/notouch.js", "size": 17829, "sha256": "68aab73be1ccba7eaab248df63eb3e8b73cc7a7949ac6856f7d6262d448191f9"},
-    {"path": "battle/polish.js", "size": 8319, "sha256": "627e0bbfd6c1f835b1a9ce0e36189cf5242a403a694a4f76b8f00058d4be663a"},
-    {"path": "battle/radar.js", "size": 4522, "sha256": "97af14b577ff39a8f531a0ffa99e6df1260fe3e0b5130074504c925885a0a464"},
-    {"path": "battle/rockgiant.js", "size": 12421, "sha256": "78e311b4625c6acd022a49dafc03ba9d2ca715351423df6d87616f0c7ce03f13"},
-    {"path": "battle/scene3d.js", "size": 12557, "sha256": "a13164a1fbd303a93693a98780df2f58be5d038502fe829059ae97d2c5abba0c"},
-    {"path": "battle/seal.js", "size": 5826, "sha256": "5790780722745bbfb598f32f224a1ec3d5a597b0b72967926aba4191187ac12b"},
-    {"path": "battle/skills.js", "size": 15968, "sha256": "21bffeb3b0e8f73fdf69d7662bfdd857be4128c2879e95f6472a9b44146b3f0c"},
-    {"path": "battle/sky.js", "size": 12941, "sha256": "11535f7a925c72bc90b2d4d8909bf117fa42499cb925527eff14164aa5949dfd"},
-    {"path": "battle/story.js", "size": 11860, "sha256": "2cc9e2945e6a14b062def27850711fa1d7251f65cba7130b81cf87f6fa4f85b9"},
-    {"path": "battle/util.js", "size": 743, "sha256": "be95c150a9757e2b8723ae9de46d02eb1fc604de78eb21caa5478c76bc8e7d3c"},
-    {"path": "battle/vfx.js", "size": 222166, "sha256": "3e7d381806566f0491cb9a5ac4ec15a437a8c71e6824855134bf92f635cf3db9"},
-    {"path": "battle/voice.js", "size": 25694, "sha256": "6c31db3f7baad112c5c5d0ac7debc91c29152f1ef985f361cbe4d874ff6b6a51"},
-    {"path": "battle/weave.js", "size": 10010, "sha256": "e6d52908d82026bb67e56f25ed178a0c97067d57474fa1557d9ec2992bbfeea2"},
-    {"path": "game.js", "size": 526333, "sha256": "2c828c2115949ee1906ef523a4b7ce37dcd4f8d527d2a88e2488b8632c1ddea7"},
-    {"path": "index.html", "size": 90673, "sha256": "e5958a568ef8923527beb9d08b63b4acd8349412086dbe5b4f150ea116c75e0b"},
-    {"path": "integrations.js", "size": 7086, "sha256": "62970b1d361627c2c0703150fe1e707240eb6d44e26da5517958e57f35dbf684"},
-    {"path": "manifest.webmanifest", "size": 654, "sha256": "765ce9b78748826a7a1ba1e622f9f7e92308bd2c150a7b40c543c2202c1ec352"},
-    {"path": "pwa.js", "size": 3228, "sha256": "9b0d7c0c54d4047a1e92c7ff6f8ac66880a725163f77371e25eec07a56114f67"},
-    {"path": "smash/index.html", "size": 8198, "sha256": "938121f6d8a76d2f1e4a5bf0e7330e604bc8f7b01a6dff14050da3181cd2cee4"},
-    {"path": "smash/smash.js", "size": 63043, "sha256": "c0b5801a87ba12ba76d3b7a6da0b5b1b66a38c525dec62db3f333d2170f22281"},
-    {"path": "sw.js", "size": 2616, "sha256": "166a92842b53e44707ff1e889783ad86ed6e4e1d66dae8e4433b3e3c5ce1dd35"},
-    {"path": "titan/coop.js", "size": 4350, "sha256": "9a641a743b2eb2b80b5c739d5e23efa403cadcc0dc007d18ff2c15ffc1503ee7"},
-    {"path": "titan/index.html", "size": 6456, "sha256": "771b06c481ec8d08b0f40a12d901b6f7c6937e3ce9736524ee722fe7678c7a56"},
-    {"path": "titan/real.js", "size": 56321, "sha256": "02639df341dc3f88bd09dbe0ca4791991fedcf83d486d0af41337800198925ee"},
-    {"path": "titan/story.js", "size": 5178, "sha256": "bdb12b7449c5728dd10a91ed2bb7619a0c7aa6dabf56f09823e2eabfd6dd802c"},
-    {"path": "titan/styles.css", "size": 26239, "sha256": "fe8df9f04a27d23d32099632f4aab7246f552295e925bfe2f39e4731d804cb57"},
-    {"path": "titan/titan.js", "size": 311151, "sha256": "7cd1f57173140976d5674fede8f94595a1a8ea460cb837427de5178744a3e548"},
-    {"path": "vendor/FBXLoader.js", "size": 100686, "sha256": "a5732b0dcdf530ecfd5ff21eb96e9343fc8e40dd75e548730352e6cfb79342b1"},
-    {"path": "vendor/GLTFLoader.js", "size": 96550, "sha256": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6"},
-    {"path": "vendor/SkeletonUtils.js", "size": 11872, "sha256": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a"},
-    {"path": "vendor/fflate.min.js", "size": 30081, "sha256": "798b397d482f2ff743452362e880f1be4b683c43d7b2db3e8751f7412e7d5f4b"},
-    {"path": "vendor/supabase.js", "size": 221417, "sha256": "8816af04d9915dbba1882d6f84f0b402dc40268063a63d9c66d24f52f371c263"},
-    {"path": "vendor/three.min.js", "size": 603445, "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"},
-    {"path": "version.json", "size": 170, "sha256": "9bcb86835ad1bd01144d41bfbf004c4e0384ca65609d49f230e88268dc09977d"}
+    {
+      "path": "assets/cover/pot-game-cover.svg",
+      "size": 180678,
+      "sha256": "cf26d4111760f929ffce8406476afd58aeb1c5444f04090247e65c09cbe0d731"
+    },
+    {
+      "path": "assets/icons/icon.svg",
+      "size": 100824,
+      "sha256": "a79ca22c1a659e4e14583436e6bd3eb011ae1456ae588cee0be77c9d1c566374"
+    },
+    {
+      "path": "assets/icons/maskable.svg",
+      "size": 72980,
+      "sha256": "5e3ca1e76a2b1f2a532ca1a4386dcfa5e8f18f1bf4f10f745d0e37aa658a30da"
+    },
+    {
+      "path": "assets/models/antlers.js",
+      "size": 41919,
+      "sha256": "f77b14644819c7f99eab6c70cd0259a67793c442dc015a8615b2a368855ab9bc"
+    },
+    {
+      "path": "assets/models/hinyoningyo.js",
+      "size": 30205,
+      "sha256": "172e438d62e5cf0e704ccfdc1d7ec00bd9c0aa1b2bc3b0d5024051eb22ef3a3c"
+    },
+    {
+      "path": "assets/models/player.js",
+      "size": 320790,
+      "sha256": "58bdf64fee646232466fbe2d31021c2324e80ea159ffc4eaebd76f85c0a20824"
+    },
+    {
+      "path": "assets/models/village.js",
+      "size": 515372,
+      "sha256": "c4abe6e197d8259a15efc1d1fa068b92c69bd8e997e1100d810cfe3f9b3a2969"
+    },
+    {
+      "path": "battle/arena.js",
+      "size": 92231,
+      "sha256": "5fe6f755441cc76d40251267e496f759c4c8444bd9bb1748430ca0c38078e337"
+    },
+    {
+      "path": "battle/astragon.js",
+      "size": 15250,
+      "sha256": "06120bc6d56c4ac80f7d884e6e3b5c50ea961a9fc0eb4240d2c2dc2978fc6ce2"
+    },
+    {
+      "path": "battle/atmos.js",
+      "size": 11207,
+      "sha256": "ab393d61bd9161258bd3011446ffb59590165e434a0ed053e40e9720da9e66d8"
+    },
+    {
+      "path": "battle/audio.js",
+      "size": 12668,
+      "sha256": "200ec23bb95ec8461f19bf65c85992d18f299f70f25a4ad8f7788776d43a8b04"
+    },
+    {
+      "path": "battle/battle.js",
+      "size": 484645,
+      "sha256": "c3eaa312be7648941c307470713d3caf50ba32510548485284c91f09809f2ec0"
+    },
+    {
+      "path": "battle/bgm-battle.js",
+      "size": 1199062,
+      "sha256": "b30e5062bee7660c9d28f4514aed5612f2f7ed820824749e6e9e6ebda65f8a81"
+    },
+    {
+      "path": "battle/bgm-data.js",
+      "size": 127,
+      "sha256": "9ea426167a4e83d55c5a8d74d60467031d11c7a81271085da33824caac316568"
+    },
+    {
+      "path": "battle/bgm-sky.js",
+      "size": 1194626,
+      "sha256": "ba5b1dd5d7c630ba48c255239a76a4c294fcb24457e17d2b668e362b7cb783cf"
+    },
+    {
+      "path": "battle/boot.js",
+      "size": 23497,
+      "sha256": "09708a122506e0f467d5a9161f13fdfd7f760bfb6df88a5b5e61222dd40f4f4d"
+    },
+    {
+      "path": "battle/demon.js",
+      "size": 11694,
+      "sha256": "6f883502b3ddf6f08925f71827d7b9ecd379d7550f4d0658e62b01d3784adef8"
+    },
+    {
+      "path": "battle/gesture.js",
+      "size": 62152,
+      "sha256": "163f1017ac0a5cbfa8a8e904972a873d955fdf69ee822b3fc9f02f0d046dec14"
+    },
+    {
+      "path": "battle/handworker.js",
+      "size": 9866,
+      "sha256": "005c4340d1ebe1c8b155d886d6d4b4295ed163448f54ccd544f4cb687665c1b2"
+    },
+    {
+      "path": "battle/harmony.js",
+      "size": 6703,
+      "sha256": "2ec10b6fcd000c932426b1ece56ad3a1d2d3a69cc03803beb30ff6e24a1c8747"
+    },
+    {
+      "path": "battle/impact.js",
+      "size": 7986,
+      "sha256": "5b0d16907b84ae5523e1e75f8ee28175a6cdcac0517a3b68208a2d838f36067d"
+    },
+    {
+      "path": "battle/linechar.js",
+      "size": 29170,
+      "sha256": "fd0e801746e17e45ff17084660c7f144687942a99b0ec56b5faeff40fd89f8a9"
+    },
+    {
+      "path": "battle/linefoe.js",
+      "size": 9160,
+      "sha256": "cff8654a5575061ade924b385edb77251e2223d990403df5102f83d05eaadff7"
+    },
+    {
+      "path": "battle/notouch.js",
+      "size": 17829,
+      "sha256": "9533355a293f982240bbc83fff063d0eefe5582eb52578128d69fedb057173e6"
+    },
+    {
+      "path": "battle/polish.js",
+      "size": 8319,
+      "sha256": "627e0bbfd6c1f835b1a9ce0e36189cf5242a403a694a4f76b8f00058d4be663a"
+    },
+    {
+      "path": "battle/radar.js",
+      "size": 4522,
+      "sha256": "97af14b577ff39a8f531a0ffa99e6df1260fe3e0b5130074504c925885a0a464"
+    },
+    {
+      "path": "battle/rockgiant.js",
+      "size": 12421,
+      "sha256": "78e311b4625c6acd022a49dafc03ba9d2ca715351423df6d87616f0c7ce03f13"
+    },
+    {
+      "path": "battle/scene3d.js",
+      "size": 12557,
+      "sha256": "a13164a1fbd303a93693a98780df2f58be5d038502fe829059ae97d2c5abba0c"
+    },
+    {
+      "path": "battle/seal.js",
+      "size": 5826,
+      "sha256": "fc959f680f24f09554ee1038777e92c719077c0d86a7d06d90d14bd5a3e9b7ed"
+    },
+    {
+      "path": "battle/skills.js",
+      "size": 15968,
+      "sha256": "21bffeb3b0e8f73fdf69d7662bfdd857be4128c2879e95f6472a9b44146b3f0c"
+    },
+    {
+      "path": "battle/sky.js",
+      "size": 12941,
+      "sha256": "924e1bd07e93a9878f2c3883ea09f562f82bd4b1fa6141adcadee2b639045be8"
+    },
+    {
+      "path": "battle/story.js",
+      "size": 11860,
+      "sha256": "2cc9e2945e6a14b062def27850711fa1d7251f65cba7130b81cf87f6fa4f85b9"
+    },
+    {
+      "path": "battle/util.js",
+      "size": 743,
+      "sha256": "be95c150a9757e2b8723ae9de46d02eb1fc604de78eb21caa5478c76bc8e7d3c"
+    },
+    {
+      "path": "battle/vfx.js",
+      "size": 222166,
+      "sha256": "5a637c405614ba942d254cf551df1f8d5fe99552e72eb6ab506322f4dc555689"
+    },
+    {
+      "path": "battle/voice.js",
+      "size": 25694,
+      "sha256": "6c31db3f7baad112c5c5d0ac7debc91c29152f1ef985f361cbe4d874ff6b6a51"
+    },
+    {
+      "path": "battle/weave.js",
+      "size": 10010,
+      "sha256": "c36488c633cbcebf65a823b4bb630c0164ab6ad73adc11de9598de99ccc1e156"
+    },
+    {
+      "path": "game.js",
+      "size": 526333,
+      "sha256": "cb39d4609f433d9b786b0571dd01740346c26befbaa6730c24e1853a21da2f4d"
+    },
+    {
+      "path": "index.html",
+      "size": 90673,
+      "sha256": "ab23e13d3e278c5d62df43e915878da8dd854214b22ba7605d971dd92ba1b1b0"
+    },
+    {
+      "path": "integrations.js",
+      "size": 7086,
+      "sha256": "62970b1d361627c2c0703150fe1e707240eb6d44e26da5517958e57f35dbf684"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "size": 654,
+      "sha256": "de8c6f4e1e77eba508f5aa341259fc41c669573029d9934bbed019d592ba839d"
+    },
+    {
+      "path": "pwa.js",
+      "size": 3228,
+      "sha256": "9b0d7c0c54d4047a1e92c7ff6f8ac66880a725163f77371e25eec07a56114f67"
+    },
+    {
+      "path": "smash/index.html",
+      "size": 8198,
+      "sha256": "7c7545a28499bcaead45494e9b3c8e6490627f7486325111146e26934993db86"
+    },
+    {
+      "path": "smash/smash.js",
+      "size": 63043,
+      "sha256": "715987ebfb7c4dc6fa30cd287132258fe5210c9dc126b7115f44040b4b1d029f"
+    },
+    {
+      "path": "sw.js",
+      "size": 2616,
+      "sha256": "e49a77dbfc324c56ed557f543eacf532273b0b993f239246b95731b209740f84"
+    },
+    {
+      "path": "titan/coop.js",
+      "size": 4350,
+      "sha256": "9a641a743b2eb2b80b5c739d5e23efa403cadcc0dc007d18ff2c15ffc1503ee7"
+    },
+    {
+      "path": "titan/index.html",
+      "size": 6923,
+      "sha256": "0ca72466f0323a47771efc33fac85ebdfa4b493fd5e9eb87c49995c1a5eb1630"
+    },
+    {
+      "path": "titan/real.js",
+      "size": 56321,
+      "sha256": "02639df341dc3f88bd09dbe0ca4791991fedcf83d486d0af41337800198925ee"
+    },
+    {
+      "path": "titan/story.js",
+      "size": 5178,
+      "sha256": "bdb12b7449c5728dd10a91ed2bb7619a0c7aa6dabf56f09823e2eabfd6dd802c"
+    },
+    {
+      "path": "titan/styles.css",
+      "size": 26239,
+      "sha256": "fe8df9f04a27d23d32099632f4aab7246f552295e925bfe2f39e4731d804cb57"
+    },
+    {
+      "path": "titan/titan.js",
+      "size": 312386,
+      "sha256": "ec03fb2c5a2ed7edf7e9c864b3ba372cce6fc0a556292c190eb6f77e8f36dc9d"
+    },
+    {
+      "path": "vendor/FBXLoader.js",
+      "size": 100686,
+      "sha256": "a5732b0dcdf530ecfd5ff21eb96e9343fc8e40dd75e548730352e6cfb79342b1"
+    },
+    {
+      "path": "vendor/GLTFLoader.js",
+      "size": 96550,
+      "sha256": "5c15967ba830918a9caea6338712c994c354bccd4edc4569bde411c3ec06a3e6"
+    },
+    {
+      "path": "vendor/SkeletonUtils.js",
+      "size": 11872,
+      "sha256": "cc2e2e1a3183ab55169d185565f86f43f80c6dfafe73610d991e741ea990ac1a"
+    },
+    {
+      "path": "vendor/fflate.min.js",
+      "size": 30081,
+      "sha256": "798b397d482f2ff743452362e880f1be4b683c43d7b2db3e8751f7412e7d5f4b"
+    },
+    {
+      "path": "vendor/supabase.js",
+      "size": 221417,
+      "sha256": "8816af04d9915dbba1882d6f84f0b402dc40268063a63d9c66d24f52f371c263"
+    },
+    {
+      "path": "vendor/three.min.js",
+      "size": 603445,
+      "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+    },
+    {
+      "path": "version.json",
+      "size": 126,
+      "sha256": "5dab2757f8f74da3aacb00e67f39ac4e7aa47e07ca47d4f01dd5d01758a43c27"
+    }
   ]
 }
